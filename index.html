@@ -4,212 +4,170 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MERIDIA // PS-7 — Ground Station Command</title>
-
-  <!-- Swiss-Aerospace Typography: Syne + DM Sans + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@700;800;900&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            display: ['Syne', 'sans-serif'],
-            sans: ['DM Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#05070D',
-            ivory: '#F4F6FB',
-            nexus: '#7C6BFF',
-            nexusDeep: '#6352E8',
-            emeraldOk: '#22E5A8',
-            warnAmber: '#FBBF24',
-            alertRed: '#FF4769',
-          }
+          fontFamily: { display: ['Syne', 'sans-serif'], sans: ['DM Sans', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { obsidian: '#05070D', ivory: '#F4F6FB', nexus: '#7C6BFF', nexusDeep: '#6352E8', emeraldOk: '#22E5A8', warnAmber: '#FBBF24', alertRed: '#FF4769' }
         }
       }
     };
   </script>
-
-  <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #03050A;
-      color: #f4f6fb;
-      font-family: 'DM Sans', sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    #earth-canvas-wrap {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      background: radial-gradient(circle at 50% 42%, #0d1528 0%, #050812 62%, #020308 100%);
-    }
-    #earth-canvas-wrap canvas {
-      display: block;
-      width: 100% !important;
-      height: 100% !important;
-      cursor: grab;
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #03050A; color: #f4f6fb; font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+    #earth-canvas-wrap { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 50% 42%, #0d1528 0%, #050812 62%, #020308 100%); }
+    #earth-canvas-wrap canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
     #earth-canvas-wrap canvas:active { cursor: grabbing; }
-    #station-labels-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 5;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .st-label-pin {
-      position: absolute;
-      transform: translate(-50%, -120%);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(8, 11, 22, 0.80);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(165, 180, 252, 0.18);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 9px;
-      letter-spacing: 0.08em;
-      color: #f4f6fb;
-      white-space: nowrap;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-    .nexus-glass {
-      background: rgba(9, 12, 22, 0.74);
-      backdrop-filter: blur(22px) saturate(135%);
-      border: 1px solid rgba(165, 180, 252, 0.14);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(199, 210, 254, 0.11);
-    }
-    .bento-pod {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(10, 14, 26, 0.55) 100%);
-      border: 1px solid rgba(165, 180, 252, 0.12);
-      border-radius: 20px;
-    }
-    .asset-chip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 9px;
-      border-radius: 13px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(165, 180, 252, 0.11);
-      text-align: left;
-      cursor: pointer;
-    }
-    .asset-chip.selected {
-      background: linear-gradient(135deg, rgba(124, 107, 255, 0.22) 0%, rgba(34, 229, 168, 0.10) 100%);
-      border-color: rgba(124, 107, 255, 0.85);
-    }
-    .asset-chip.selected-node {
-      background: linear-gradient(135deg, rgba(34, 229, 168, 0.18) 0%, rgba(124, 107, 255, 0.14) 100%);
-      border-color: rgba(34, 229, 168, 0.80);
-    }
-    .timeline-track-shell {
-      position: relative;
-      height: 28px;
-      border-radius: 10px;
-      background: rgba(4, 7, 15, 0.88);
-      border: 1px solid rgba(165, 180, 252, 0.14);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-    }
-    .nexus-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 28px;
-      background: transparent;
-      cursor: pointer;
-      position: relative;
-      z-index: 4;
-      margin: 0;
-    }
-    .nexus-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 14px;
-      height: 26px;
-      border-radius: 7px;
-      background: linear-gradient(180deg, #ffffff 0%, #c4b5fd 50%, #7C6BFF 100%);
-      border: 1.5px solid #F4F6FB;
-      cursor: ew-resize;
-    }
-    .band-pill-active {
-      background: linear-gradient(135deg, #7C6BFF 0%, #5B4CE6 100%);
-      color: #F4F6FB;
-    }
-    .dur-pill-active {
-      background: linear-gradient(135deg, rgba(34, 229, 168, 0.22) 0%, rgba(124, 107, 255, 0.22) 100%);
-      border-color: rgba(34, 229, 168, 0.65);
-      color: #22E5A8;
-    }
-    #meridia-intro {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(ellipse at 50% 44%, rgba(2, 4, 10, 0.08) 0%, rgba(2, 3, 8, 0.68) 100%);
-      transition: opacity 0.9s ease;
-    }
-    #meridia-intro.intro-exit {
-      opacity: 0;
-      pointer-events: none;
-    }
-    body.intro-active .hud-intro-top,
-    body.intro-active .hud-intro-bottom {
-      opacity: 0;
-      pointer-events: none;
-    }
-    #mode-banner {
-      transform: translate(-50%, -14px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.35s ease;
-    }
-    #mode-banner.show {
-      transform: translate(-50%, 0);
-      opacity: 1;
-    }
-    body.hud-hidden .hud-fade {
-      opacity: 0;
-      pointer-events: none;
-    }
+    #station-labels-layer { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+    .st-label-pin { position: absolute; transform: translate(-50%, -120%); display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(8, 11, 22, 0.80); backdrop-filter: blur(8px); border: 1px solid rgba(165, 180, 252, 0.18); font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.08em; color: #f4f6fb; white-space: nowrap; pointer-events: auto; cursor: pointer; transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.15s ease; }
+    .st-label-pin:hover { border-color: #7C6BFF; transform: translate(-50%, -128%) scale(1.04); }
+    .nexus-glass { background: rgba(9, 12, 22, 0.74); backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%); border: 1px solid rgba(165, 180, 252, 0.14); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(199, 210, 254, 0.11); }
+    .nexus-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; outline: none; cursor: pointer; position: relative; z-index: 4; margin: 0; }
+    .nexus-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 999px; background: radial-gradient(circle at 35% 35%, #ffffff 0%, #a599ff 45%, #7C6BFF 100%); border: 2px solid #F4F6FB; box-shadow: 0 0 14px rgba(124, 107, 255, 0.9), 0 0 26px rgba(34, 229, 168, 0.45); cursor: ew-resize; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .nexus-slider::-webkit-slider-thumb:hover { transform: scale(1.22); box-shadow: 0 0 18px rgba(124, 107, 255, 1), 0 0 32px rgba(34, 229, 168, 0.65); }
+    .bento-pod { background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(10, 14, 26, 0.55) 100%); border: 1px solid rgba(165, 180, 252, 0.12); border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .asset-chip { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 13px; background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(165, 180, 252, 0.11); text-align: left; cursor: pointer; overflow: hidden; transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
+    .asset-chip:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(165, 180, 252, 0.30); transform: translateY(-1px); }
+    .asset-chip:active { transform: scale(0.97); }
+    .asset-chip.selected { background: linear-gradient(135deg, rgba(124, 107, 255, 0.22) 0%, rgba(34, 229, 168, 0.10) 100%); border-color: rgba(124, 107, 255, 0.85); box-shadow: 0 6px 20px rgba(124, 107, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18); animation: chipGlowPulse 2.8s ease-in-out infinite; }
+    .asset-chip.selected-node { background: linear-gradient(135deg, rgba(34, 229, 168, 0.18) 0%, rgba(124, 107, 255, 0.14) 100%); border-color: rgba(34, 229, 168, 0.80); box-shadow: 0 6px 20px rgba(34, 229, 168, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18); animation: nodeGlowPulse 2.8s ease-in-out infinite; }
+    .asset-chip.selected::after, .asset-chip.selected-node::after { content: ''; position: absolute; top: 0; left: 16%; right: 16%; height: 1.5px; background: linear-gradient(90deg, transparent, #F4F6FB, transparent); opacity: 0.7; }
+    .timeline-track-shell { position: relative; height: 28px; border-radius: 10px; background: rgba(4, 7, 15, 0.88); border: 1px solid rgba(165, 180, 252, 0.14); overflow: hidden; display: flex; align-items: center; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65); }
+    .timeline-grid-lines { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0px, rgba(255, 255, 255, 0.06) 1px, transparent 1px, transparent 16.666%); pointer-events: none; }
+    .band-pill-active { background: linear-gradient(135deg, #7C6BFF 0%, #5B4CE6 100%); color: #F4F6FB; box-shadow: 0 4px 16px rgba(124, 107, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+    .dur-pill-active { background: linear-gradient(135deg, rgba(34, 229, 168, 0.22) 0%, rgba(124, 107, 255, 0.22) 100%); border-color: rgba(34, 229, 168, 0.65); color: #22E5A8; box-shadow: 0 0 14px rgba(34, 229, 168, 0.22); }
+    .cta-shimmer { position: relative; overflow: hidden; }
+    .cta-shimmer::before { content: ''; position: absolute; top: 0; left: -120%; width: 65%; height: 100%; background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.26) 50%, transparent 100%); transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .cta-shimmer:hover::before { left: 140%; }
+    .ta-hatch { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16) 3px, transparent 3px, transparent 6px); }
+
+    /* Intro Animation */
+    #meridia-intro { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; pointer-events: auto; background: radial-gradient(ellipse at 50% 44%, rgba(2, 4, 10, 0.08) 0%, rgba(2, 3, 8, 0.68) 100%); transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1); }
+    #meridia-intro.intro-exit { opacity: 0; pointer-events: none; }
+    .intro-letterbox-top, .intro-letterbox-bot { position: absolute; left: 0; right: 0; height: 7.5vh; max-height: 68px; background: #020308; z-index: 8; transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1); }
+    .intro-letterbox-top { top: 0; border-bottom: 1px solid rgba(165, 180, 252, 0.10); }
+    .intro-letterbox-bot { bottom: 0; border-top: 1px solid rgba(165, 180, 252, 0.10); }
+    #meridia-intro.intro-exit .intro-letterbox-top { transform: translateY(-105%); }
+    #meridia-intro.intro-exit .intro-letterbox-bot { transform: translateY(105%); }
+    .intro-reticle { position: absolute; top: 44%; left: 50%; width: min(560px, 88vw); height: min(560px, 88vw); transform: translate(-50%, -50%) scale(0.86); opacity: 0; z-index: 3; pointer-events: none; animation: reticleIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease; }
+    @keyframes reticleIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72) rotate(-18deg); } 100% { opacity: 0.42; transform: translate(-50%, -50%) scale(1) rotate(0deg); } }
+    .intro-reticle-spin { transform-origin: center; animation: reticleSpin 28s linear infinite; }
+    @keyframes reticleSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    #meridia-intro.intro-exit .intro-reticle { opacity: 0; transform: translate(-50%, -50%) scale(1.28); }
+    .intro-stage { position: relative; z-index: 5; display: flex; flex-direction: column; align-items: center; transition: opacity 0.65s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s ease; }
+    #meridia-intro.intro-exit .intro-stage { opacity: 0; transform: translateY(-36px) scale(1.06); filter: blur(10px); }
+    .intro-letter-mask { display: inline-flex; align-items: center; overflow: hidden; line-height: 1.08; }
+    .intro-letter { display: inline-block; transform: translateY(115%) rotateX(-40deg); opacity: 0; background: linear-gradient(110deg, #F4F6FB 20%, #C8D9FF 45%, #FFEAD1 52%, #F4F6FB 78%); background-size: 240% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent; animation: nexusLetterUp 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards, titleSheen 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards; }
+    @keyframes nexusLetterUp { 0% { transform: translateY(115%) rotateX(-40deg); opacity: 0; filter: blur(8px); } 100% { transform: translateY(0) rotateX(0deg); opacity: 1; filter: blur(0); } }
+    @keyframes titleSheen { 0% { background-position: 110% 0; } 100% { background-position: -30% 0; } }
+    .intro-progress-track { width: min(320px, 72vw); height: 2px; border-radius: 999px; background: rgba(255, 255, 255, 0.10); overflow: hidden; margin-top: 14px; }
+    .intro-progress-fill { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7C6BFF 0%, #FFEAD1 55%, #22E5A8 100%); box-shadow: 0 0 14px rgba(124, 107, 255, 0.85); }
+    .intro-seam-flash { position: absolute; top: 50%; left: 50%; width: 100vw; height: 2px; transform: translate(-50%, -50%) scaleX(0); background: linear-gradient(90deg, transparent 0%, #7C6BFF 25%, #FFEAD1 50%, #22E5A8 75%, transparent 100%); box-shadow: 0 0 28px rgba(124, 107, 255, 0.95), 0 0 60px rgba(255, 234, 209, 0.7); z-index: 6; opacity: 0; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease; }
+    #meridia-intro.seam-ignite .intro-seam-flash { transform: translate(-50%, -50%) scaleX(1); opacity: 1; }
+    #meridia-intro.intro-exit .intro-seam-flash { opacity: 0; transform: translate(-50%, -50%) scaleX(1.3); }
+    @keyframes introEmblemPop { 0% { opacity: 0; transform: scale(0.55); filter: blur(10px); } 100% { opacity: 1; transform: scale(1); filter: blur(0); } }
+    @keyframes introSubReveal { 0% { opacity: 0; transform: translateY(12px); letter-spacing: 0.55em; } 100% { opacity: 1; transform: translateY(0); letter-spacing: 0.34em; } }
+    .intro-emblem-pop { opacity: 0; animation: introEmblemPop 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; }
+    .intro-sub-reveal { opacity: 0; animation: introSubReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards; }
+    .hud-intro-top, .hud-intro-bottom { transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+    body.intro-active .hud-intro-top { opacity: 0; transform: translateY(-22px); pointer-events: none; }
+    body.intro-active .hud-intro-bottom { opacity: 0; transform: translateY(34px); pointer-events: none; }
+
+    /* Scrollbars & Transitions */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(165, 180, 252, 0.2); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(124, 107, 255, 0.75); }
+    #mode-banner { transform: translate(-50%, -14px); opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    #mode-banner.show { transform: translate(-50%, 0); opacity: 1; }
+    .panel-reveal { animation: panelReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes panelReveal { 0% { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(4px); } 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+    .dock-slide-left { animation: dockSlideLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .dock-slide-right { animation: dockSlideRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes dockSlideLeft { 0% { opacity: 0; transform: translateX(-18px); } 100% { opacity: 1; transform: translateX(0); } }
+    @keyframes dockSlideRight { 0% { opacity: 0; transform: translateX(18px); } 100% { opacity: 1; transform: translateX(0); } }
+    .strip-card-anim { opacity: 0; animation: stripCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes stripCardPop { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .hud-fade { transition: opacity 0.35s ease, transform 0.35s ease; }
+    body.hud-hidden .hud-fade { opacity: 0; pointer-events: none; transform: translateY(16px); }
+
+    /* Extra HUD Micro-Animations */
+    #gauge-elev-arc, #gauge-mask-arc, #gauge-elev-dot { transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes chipGlowPulse { 0%, 100% { box-shadow: 0 6px 20px rgba(124, 107, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18); } 50% { box-shadow: 0 6px 26px rgba(124, 107, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28); } }
+    @keyframes nodeGlowPulse { 0%, 100% { box-shadow: 0 6px 20px rgba(34, 229, 168, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18); } 50% { box-shadow: 0 6px 26px rgba(34, 229, 168, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28); } }
+    @keyframes telemetryPop { 0% { transform: scale(1); } 40% { transform: scale(1.12); color: #22E5A8; } 100% { transform: scale(1); } }
+    .telemetry-pop { animation: telemetryPop 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes rowSlideIn { 0% { opacity: 0; transform: translateX(-12px); } 100% { opacity: 1; transform: translateX(0); } }
+    .gantt-row-anim, .log-item-anim { opacity: 0; animation: rowSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    header svg[aria-label="MERIDIA Logo"] { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    header svg[aria-label="MERIDIA Logo"]:hover { transform: rotate(22deg) scale(1.08); }
+    @keyframes logoOrbitSpin { 0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 0px #7C6BFF); } 45% { transform: rotate(200deg) scale(1.22); filter: drop-shadow(0 0 14px #22E5A8); } 100% { transform: rotate(360deg) scale(1); filter: drop-shadow(0 0 0px #7C6BFF); } }
+    .logo-pulse-spin { animation: logoOrbitSpin 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body class="intro-active">
-  <div id="meridia-intro">
-    <div class="text-center px-4">
-      <h1 class="font-display font-extrabold text-5xl sm:text-7xl tracking-[0.22em] text-ivory">MERIDIA</h1>
-      <p class="font-mono text-xs text-emeraldOk uppercase tracking-[0.32em] mt-3">GLOBAL GROUND STATION · PASS SCHEDULER</p>
-      <div class="mt-5 font-mono text-[10px] text-zinc-400">
-        <span id="intro-phase-tag" class="text-nexus font-semibold">INITIATING ORBITAL LOCK</span> ·
-        ALT <strong id="intro-alt-readout" class="text-ivory">35,786 KM</strong> ·
-        VEL <strong id="intro-vel-readout" class="text-ivory">3.07 KM/S</strong>
+  <div id="meridia-intro" aria-label="MERIDIA Cinematic Launch Sequence">
+    <div class="intro-letterbox-top flex items-center justify-between px-6 sm:px-10 font-mono text-[9px] tracking-[0.22em] text-zinc-400">
+      <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emeraldOk animate-pulse shadow-[0_0_8px_#22E5A8]"></span>MERIDIA // PS-7 ORBITAL COMMAND</span>
+      <button type="button" id="btn-skip-intro" class="pointer-events-auto px-3.5 py-1 rounded-full border border-white/20 bg-obsidian/70 hover:border-nexus hover:text-ivory font-mono text-[8.5px] tracking-[0.2em] uppercase text-zinc-200 transition cursor-pointer">SKIP ▸</button>
+    </div>
+    <div class="intro-letterbox-bot flex items-center justify-between px-6 sm:px-10 font-mono text-[8.5px] tracking-[0.2em] text-zinc-500">
+      <span>EPHEMERIS // 2048PX NASA TELEMETRY</span>
+      <span class="hidden sm:inline text-zinc-400">S · X · KA BAND GLOBAL ANTENNA GRID</span>
+    </div>
+    <svg viewBox="0 0 400 400" class="intro-reticle" aria-hidden="true">
+      <g class="intro-reticle-spin">
+        <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(165,180,252,0.22)" stroke-width="0.75" stroke-dasharray="3 9" />
+        <circle cx="200" cy="200" r="154" fill="none" stroke="rgba(124,107,255,0.25)" stroke-width="0.75" stroke-dasharray="42 28 10 28" />
+        <line x1="200" y1="8" x2="200" y2="24" stroke="rgba(255,234,209,0.55)" stroke-width="1" />
+        <line x1="200" y1="376" x2="200" y2="392" stroke="rgba(255,234,209,0.55)" stroke-width="1" />
+        <line x1="8" y1="200" x2="24" y2="200" stroke="rgba(34,229,168,0.5)" stroke-width="1" />
+        <line x1="376" y1="200" x2="392" y2="200" stroke="rgba(34,229,168,0.5)" stroke-width="1" />
+      </g>
+      <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.6" />
+    </svg>
+    <div class="intro-seam-flash"></div>
+    <div class="intro-stage pointer-events-none px-4 text-center -translate-y-10 sm:-translate-y-14">
+      <svg viewBox="0 0 64 64" class="intro-emblem-pop w-20 h-20 sm:w-24 sm:h-24 mb-4 drop-shadow-[0_0_32px_rgba(246,176,164,0.55)]" role="img" aria-label="MERIDIA Emblem">
+        <defs>
+          <linearGradient id="intro-meridia-axis" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C8E1FF" stop-opacity="0" /><stop offset="22%" stop-color="#C8E1FF" stop-opacity="0.95" /><stop offset="78%" stop-color="#FFD8C2" stop-opacity="0.95" /><stop offset="100%" stop-color="#FFD8C2" stop-opacity="0" /></linearGradient>
+          <radialGradient id="intro-meridia-planet" cx="62%" cy="32%" r="72%"><stop offset="0%" stop-color="#486CA1" /><stop offset="55%" stop-color="#2B426B" /><stop offset="82%" stop-color="#8E7090" /><stop offset="94%" stop-color="#F6B0A4" /><stop offset="100%" stop-color="#FFEAD1" /></radialGradient>
+          <radialGradient id="intro-meridia-rim" cx="24%" cy="78%" r="58%"><stop offset="0%" stop-color="#FFF0D8" stop-opacity="0.95" /><stop offset="38%" stop-color="#F7A7A0" stop-opacity="0.48" /><stop offset="72%" stop-color="#3A5480" stop-opacity="0" /></radialGradient>
+          <linearGradient id="intro-meridia-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B9D9FF" /><stop offset="50%" stop-color="#FFFFFF" /><stop offset="100%" stop-color="#9BC4F8" /></linearGradient>
+        </defs>
+        <path d="M48 10 L49.1 13.4 L52.5 14.5 L49.1 15.6 L48 19 L46.9 15.6 L43.5 14.5 L46.9 13.4 Z" fill="#D5E8FF" />
+        <circle cx="15" cy="13" r="1.1" fill="#DCEBFF" opacity="0.85" /><circle cx="55" cy="24" r="0.9" fill="#DCEBFF" opacity="0.75" /><circle cx="10" cy="42" r="1.0" fill="#FFE6D5" opacity="0.85" /><circle cx="20" cy="52" r="0.9" fill="#FFE6D5" opacity="0.75" /><circle cx="50" cy="51" r="1.0" fill="#DCEBFF" opacity="0.8" />
+        <line x1="32" y1="3" x2="32" y2="61" stroke="url(#intro-meridia-axis)" stroke-width="1.25" stroke-linecap="round" />
+        <g transform="rotate(17 32 32)"><path d="M 7 32 A 25 6.8 0 0 1 57 32" fill="none" stroke="url(#intro-meridia-ring)" stroke-width="1.25" opacity="0.72" /></g>
+        <circle cx="32" cy="32" r="13.2" fill="url(#intro-meridia-planet)" /><circle cx="32" cy="32" r="13.2" fill="url(#intro-meridia-rim)" />
+        <g transform="rotate(17 32 32)"><path d="M 57 32 A 25 6.8 0 0 1 7 32" fill="none" stroke="url(#intro-meridia-ring)" stroke-width="1.4" stroke-linecap="round" /></g>
+      </svg>
+      <h1 class="font-extrabold inline-flex flex-nowrap items-center justify-center whitespace-nowrap gap-[0.14em] text-ivory leading-none drop-shadow-[0_10px_40px_rgba(124,107,255,0.35)]" style="font-family: 'Orbitron', sans-serif; font-size: clamp(2.35rem, 7.2vw, 5.5rem);">
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.14s">M</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.20s">E</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.26s">R</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.32s">I</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.38s">D</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.44s">I</span></span>
+        <span class="intro-letter-mask"><span class="intro-letter" style="animation-delay:0.50s">A</span></span>
+      </h1>
+      <p class="intro-sub-reveal font-mono text-[10px] sm:text-xs text-emeraldOk uppercase mt-4">GLOBAL GROUND STATION · PASS SCHEDULER</p>
+      <div class="intro-sub-reveal flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-5 font-mono text-[9px] tracking-[0.18em] text-zinc-400">
+        <span id="intro-phase-tag" class="text-nexus font-semibold">INITIATING ORBITAL LOCK</span><span class="text-white/15">|</span>
+        <span>ALT <strong id="intro-alt-readout" class="text-ivory font-semibold">35,786 KM</strong></span><span class="hidden sm:inline text-white/15">|</span>
+        <span class="hidden sm:inline">VEL <strong id="intro-vel-readout" class="text-ivory font-semibold">3.07 KM/S</strong></span><span class="hidden sm:inline text-white/15">|</span>
+        <span class="hidden sm:inline">INC <strong class="text-emeraldOk font-semibold">51.6°</strong></span>
       </div>
-      <button type="button" id="btn-skip-intro" class="mt-6 px-4 py-1.5 rounded-full border border-white/20 bg-obsidian/80 font-mono text-[10px] tracking-[0.2em] uppercase text-zinc-200 hover:border-nexus cursor-pointer">
-        SKIP INTRO ▸
-      </button>
+      <div class="intro-sub-reveal intro-progress-track"><div id="intro-progress-fill" class="intro-progress-fill"></div></div>
     </div>
   </div>
 
@@ -218,174 +176,238 @@
 
   <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between">
     <header class="hud-intro-top w-full max-w-[1680px] mx-auto px-4 sm:px-6 pt-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="pointer-events-auto nexus-glass rounded-full pl-3 pr-4 py-1.5 flex items-center gap-3">
-        <span class="font-display font-extrabold text-sm tracking-[0.26em] text-ivory">MERIDIA</span>
-        <span class="h-3.5 w-[1px] bg-white/15"></span>
-        <span id="utc-clock" class="font-mono text-[10px] font-medium text-emeraldOk tracking-wider">00:00:00 UTC</span>
+      <div id="btn-meridia-logo" title="Trigger Orbital Scan & Reset View" class="pointer-events-auto nexus-glass rounded-full pl-2.5 pr-4 py-1.5 flex items-center gap-3 cursor-pointer hover:border-nexus/60 active:scale-95 transition">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-b from-[#203357] via-[#2c2f54] to-[#5e3c53] border border-white/15 flex items-center justify-center shadow-[0_0_16px_rgba(246,176,164,0.28)] shrink-0">
+          <svg viewBox="0 0 64 64" class="w-6 h-6" role="img" aria-label="MERIDIA Logo">
+            <defs>
+              <linearGradient id="hdr-meridia-axis" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C8E1FF" stop-opacity="0" /><stop offset="22%" stop-color="#C8E1FF" stop-opacity="0.95" /><stop offset="78%" stop-color="#FFD8C2" stop-opacity="0.95" /><stop offset="100%" stop-color="#FFD8C2" stop-opacity="0" /></linearGradient>
+              <radialGradient id="hdr-meridia-planet" cx="62%" cy="32%" r="72%"><stop offset="0%" stop-color="#486CA1" /><stop offset="55%" stop-color="#2B426B" /><stop offset="82%" stop-color="#8E7090" /><stop offset="94%" stop-color="#F6B0A4" /><stop offset="100%" stop-color="#FFEAD1" /></radialGradient>
+              <linearGradient id="hdr-meridia-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B9D9FF" /><stop offset="50%" stop-color="#FFFFFF" /><stop offset="100%" stop-color="#9BC4F8" /></linearGradient>
+            </defs>
+            <path d="M48 10 L49.1 13.4 L52.5 14.5 L49.1 15.6 L48 19 L46.9 15.6 L43.5 14.5 L46.9 13.4 Z" fill="#D5E8FF" />
+            <line x1="32" y1="4" x2="32" y2="60" stroke="url(#hdr-meridia-axis)" stroke-width="1.5" stroke-linecap="round" />
+            <g transform="rotate(17 32 32)"><path d="M 7 32 A 25 6.8 0 0 1 57 32" fill="none" stroke="url(#hdr-meridia-ring)" stroke-width="1.4" opacity="0.72" /></g>
+            <circle cx="32" cy="32" r="13.2" fill="url(#hdr-meridia-planet)" />
+            <g transform="rotate(17 32 32)"><path d="M 57 32 A 25 6.8 0 0 1 7 32" fill="none" stroke="url(#hdr-meridia-ring)" stroke-width="1.6" stroke-linecap="round" /></g>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="font-display font-extrabold text-sm tracking-[0.26em] text-ivory">MERIDIA</span>
+          <span class="h-3.5 w-[1px] bg-white/15"></span>
+          <span id="utc-clock" class="font-mono text-[10px] font-medium text-emeraldOk tracking-wider">00:00:00 UTC</span>
+        </div>
       </div>
 
-      <nav class="pointer-events-auto nexus-glass rounded-full p-1 flex items-center gap-1">
-        <button type="button" data-tab="operator" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-bold tracking-[0.14em] uppercase bg-ivory text-obsidian cursor-pointer">01 OPERATOR</button>
-        <button type="button" data-tab="stations" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory cursor-pointer">02 STATIONS</button>
-        <button type="button" data-tab="scenario" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory cursor-pointer">03 SCENARIO</button>
+      <nav class="pointer-events-auto nexus-glass rounded-full p-1 flex items-center gap-1" aria-label="Mission Views">
+        <button type="button" data-tab="operator" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-bold tracking-[0.14em] uppercase bg-ivory text-obsidian transition cursor-pointer">01 OPERATOR</button>
+        <button type="button" data-tab="stations" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory transition cursor-pointer">02 STATIONS</button>
+        <button type="button" data-tab="scenario" class="tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory transition cursor-pointer">03 SCENARIO</button>
       </nav>
 
       <div class="pointer-events-auto nexus-glass rounded-full p-1 flex items-center gap-1">
-        <button type="button" id="btn-craft-cam" class="px-3.5 py-1.5 rounded-full font-mono text-[9.5px] font-semibold tracking-[0.12em] uppercase text-zinc-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <button type="button" id="btn-craft-cam" title="Lock camera close-up onto orbiting Space Station & Satellites" class="px-3.5 py-1.5 rounded-full font-mono text-[9.5px] font-semibold tracking-[0.12em] uppercase text-zinc-200 hover:bg-white/10 transition cursor-pointer flex items-center gap-1.5">
           <span id="craft-cam-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
           <span id="craft-cam-label">CRAFT CAM</span>
         </button>
-        <button type="button" id="btn-hide-hud" class="px-3.5 py-1.5 rounded-full font-mono text-[9.5px] font-semibold tracking-[0.12em] uppercase text-zinc-400 hover:text-ivory hover:bg-white/10 cursor-pointer">HIDE HUD</button>
+        <button type="button" id="btn-hide-hud" class="px-3.5 py-1.5 rounded-full font-mono text-[9.5px] font-semibold tracking-[0.12em] uppercase text-zinc-400 hover:text-ivory hover:bg-white/10 transition cursor-pointer">HIDE HUD</button>
       </div>
     </header>
 
-    <div id="mode-banner" class="fixed top-[68px] left-1/2 z-30 nexus-glass rounded-full px-4 py-1.5 flex items-center gap-2.5">
-      <span id="mode-banner-dot" class="w-2 h-2 rounded-full bg-nexus"></span>
+    <div id="mode-banner" class="fixed top-[68px] left-1/2 z-30 nexus-glass rounded-full px-4 py-1.5 flex items-center gap-2.5 border-nexus/40 shadow-[0_0_24px_rgba(124,107,255,0.28)]">
+      <span id="mode-banner-dot" class="w-2 h-2 rounded-full bg-nexus shadow-[0_0_10px_#7C6BFF]"></span>
       <span id="mode-banner-code" class="font-mono text-[9.5px] font-bold tracking-[0.2em] text-nexus uppercase">01 // OPERATOR</span>
       <span class="h-3 w-[1px] bg-white/15"></span>
-      <span id="mode-banner-sub" class="font-mono text-[9.5px] text-zinc-300">PASS BOOKING &amp; RF LOCK</span>
+      <span id="mode-banner-sub" class="font-mono text-[9.5px] text-zinc-300 tracking-wider">PASS BOOKING &amp; RF LOCK</span>
     </div>
 
     <main id="hud-main" class="hud-intro-bottom flex-1 min-h-0 px-4 sm:px-6 py-3.5 max-w-[1680px] w-full mx-auto relative hud-fade">
-      <section id="tab-operator" class="tab-panel h-full flex flex-col justify-end">
-        <div class="pointer-events-auto w-full max-w-[1220px] mx-auto nexus-glass rounded-3xl overflow-hidden">
-          <div class="px-4 sm:px-5 py-2.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-1.5 bg-obsidian/70 p-1 rounded-full border border-white/10">
-              <button type="button" data-dock="book" class="dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-bold uppercase bg-nexus text-ivory cursor-pointer">+ NEW PASS</button>
-              <button type="button" data-dock="passes" class="dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-medium uppercase text-zinc-400 hover:text-ivory cursor-pointer flex items-center gap-1.5">
-                <span>FLIGHT STRIPS</span>
-                <span id="deck-count" class="px-1.5 rounded-full bg-white/10 text-ivory text-[8.5px]">0</span>
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2 min-w-0 flex-1 max-w-xl px-2">
-              <span id="insp-badge" class="shrink-0 font-mono text-[8.5px] font-bold px-2 py-0.5 rounded-full bg-nexus/15 text-nexus border border-nexus/30">READY</span>
-              <p id="insp-msg" class="text-[11px] text-zinc-300 truncate">Configure your pass or open Flight Strips to lock a 3D RF downlink beam.</p>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="btn-auto-best" class="px-3 py-1 rounded-full border border-white/15 bg-white/5 hover:border-nexus font-mono text-[9px] font-semibold text-zinc-200 cursor-pointer">✦ AUTO-BEST</button>
-              <button type="button" id="btn-toggle-dock" class="w-7 h-7 rounded-full border border-white/15 bg-white/5 text-zinc-300 font-mono text-xs cursor-pointer">−</button>
-            </div>
+      <section id="tab-operator" class="tab-panel h-full flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-end pointer-events-none">
+          <div class="hidden xl:flex items-center gap-3.5 nexus-glass rounded-full px-4 py-1.5 font-mono text-[9.5px] text-zinc-300">
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emeraldOk shadow-[0_0_8px_#22e5a8]"></span> ONLINE</span>
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-warnAmber shadow-[0_0_8px_#fbbf24]"></span> STORM</span>
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-alertRed shadow-[0_0_8px_#ff4769]"></span> OUTAGE</span>
+            <span class="text-white/15">|</span>
+            <span class="text-zinc-500">DRAG ORBIT · SCROLL ZOOM</span>
           </div>
+        </div>
 
-          <div id="dock-body">
-            <form id="booking-form" class="p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3">
-              <input id="f-sat" type="hidden" value="" />
-              <input id="f-station" type="hidden" value="" />
-              <input id="f-band" type="hidden" value="X-Band" />
-              <input id="f-dur" type="hidden" value="25" />
-              <input id="f-prio" type="hidden" value="Routine" />
-
-              <div class="lg:col-span-5 bento-pod p-3 flex flex-col justify-between gap-2.5">
-                <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="font-mono text-[8.5px] text-zinc-400 uppercase tracking-[0.18em]">01 · Orbital Asset</span>
-                    <span id="sat-active-meta" class="font-mono text-[8.5px] text-nexus">LEO · 51.6° INC</span>
-                  </div>
-                  <div id="sat-card-grid" class="grid grid-cols-2 gap-1.5"></div>
-                </div>
-                <div>
-                  <div class="flex items-center justify-between mb-1.5">
-                    <span class="font-mono text-[8.5px] text-zinc-400 uppercase tracking-[0.18em]">02 · Ground Node</span>
-                    <span id="station-active-meta" class="font-mono text-[8.5px] text-emeraldOk">MASK 10° · ONLINE</span>
-                  </div>
-                  <div id="station-card-grid" class="grid grid-cols-2 gap-1.5"></div>
-                </div>
+        <div class="pointer-events-auto w-full max-w-[1220px] mx-auto">
+          <div class="nexus-glass rounded-3xl overflow-visible relative">
+            <div id="dock-hairline" class="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-nexus/80 to-transparent pointer-events-none transition-all duration-500"></div>
+            <div class="px-4 sm:px-5 py-2.5 border-b border-white/10 rounded-t-3xl flex flex-wrap items-center justify-between gap-2.5 bg-white/[0.02]">
+              <div class="flex items-center gap-1.5 bg-obsidian/70 p-1 rounded-full border border-white/10">
+                <button type="button" data-dock="book" class="dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-bold tracking-[0.14em] uppercase bg-nexus text-ivory shadow-[0_0_14px_rgba(124,107,255,0.48)] transition cursor-pointer flex items-center gap-1.5">+ NEW PASS</button>
+                <button type="button" data-dock="passes" class="dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory transition cursor-pointer flex items-center gap-1.5"><span>FLIGHT STRIPS</span><span id="deck-count" class="px-1.5 py-0.2 rounded-full bg-white/10 text-ivory text-[8.5px]">0</span></button>
               </div>
-
-              <div class="lg:col-span-4 bento-pod p-3 flex flex-col justify-between gap-2.5">
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-[8.5px] text-zinc-400 uppercase tracking-[0.18em]">03 · UTC Pass Slot</span>
-                    <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-obsidian/90 border border-white/15">
-                      <input id="f-start" type="time" value="03:00" min="00:00" max="11:30" step="300" class="bg-transparent font-mono text-[10px] font-bold text-nexus outline-none w-[58px]" />
-                      <span class="font-mono text-[9px] text-zinc-600">→</span>
-                      <span id="f-end-preview" class="font-mono text-[10px] font-bold text-emeraldOk">03:25</span>
-                    </div>
-                  </div>
-                  <div class="timeline-track-shell">
-                    <div id="timeline-busy-blocks" class="absolute inset-0 pointer-events-none"></div>
-                    <div id="timeline-active-window" class="absolute top-1 bottom-1 rounded-md pointer-events-none"></div>
-                    <input id="f-start-slider" type="range" min="0" max="690" step="5" value="180" class="nexus-slider" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-1 bg-obsidian/70 p-1 rounded-xl border border-white/10">
-                  <button type="button" data-band="S-Band" class="band-pill py-1.5 rounded-lg font-mono text-[9.5px] text-zinc-400 cursor-pointer">S-BAND</button>
-                  <button type="button" data-band="X-Band" class="band-pill band-pill-active py-1.5 rounded-lg font-mono text-[9.5px] font-bold cursor-pointer">X-BAND</button>
-                  <button type="button" data-band="Ka-Band" class="band-pill py-1.5 rounded-lg font-mono text-[9.5px] text-zinc-400 cursor-pointer">KA-BAND</button>
-                </div>
-
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1">
-                    <button type="button" data-dur="15" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 text-zinc-400 cursor-pointer">15m</button>
-                    <button type="button" data-dur="25" class="dur-pill dur-pill-active px-2.5 py-1 rounded-lg font-mono text-[9px] border font-bold cursor-pointer">25m</button>
-                    <button type="button" data-dur="35" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 text-zinc-400 cursor-pointer">35m</button>
-                    <button type="button" data-dur="45" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 text-zinc-400 cursor-pointer">45m</button>
-                  </div>
-                  <div class="grid grid-cols-3 gap-1 bg-obsidian/70 p-0.5 rounded-xl border border-white/10 flex-1">
-                    <button type="button" data-prio="Routine" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] font-bold bg-ivory text-obsidian cursor-pointer">ROUT</button>
-                    <button type="button" data-prio="High" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] text-zinc-400 cursor-pointer">HIGH</button>
-                    <button type="button" data-prio="Emergency" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] text-zinc-400 cursor-pointer">EMERG</button>
-                  </div>
-                </div>
+              <div class="flex items-center gap-2 min-w-0 flex-1 max-w-xl px-2">
+                <span id="insp-badge" class="shrink-0 font-mono text-[8.5px] font-bold px-2 py-0.5 rounded-full bg-nexus/15 text-nexus border border-nexus/30">READY</span>
+                <p id="insp-msg" class="text-[11px] text-zinc-300 truncate">Configure your pass below or switch to Flight Strips to lock a 3D RF downlink beam.</p>
               </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-auto-best" title="Find highest-elevation conflict-free slot" class="px-3 py-1 rounded-full border border-white/15 bg-white/5 hover:border-nexus hover:bg-nexus hover:text-ivory font-mono text-[9px] font-semibold tracking-wider text-zinc-200 transition cursor-pointer">✦ AUTO-BEST</button>
+                <button type="button" id="btn-toggle-dock" title="Minimize / Expand Cockpit Dock" class="w-7 h-7 rounded-full border border-white/15 bg-white/5 hover:border-ivory text-zinc-300 hover:text-ivory font-mono text-xs flex items-center justify-center transition cursor-pointer">−</button>
+              </div>
+            </div>
 
-              <div class="lg:col-span-3 bento-pod p-3 flex flex-col justify-between gap-2.5">
-                <div class="grid grid-cols-1 gap-1 font-mono text-[8px]">
-                  <div id="pill-band" class="px-2 py-0.5 rounded border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">BAND: OK</div>
-                  <div id="pill-ta" class="px-2 py-0.5 rounded border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">TA GAP: 5m OK</div>
-                  <div id="pill-wx" class="px-2 py-0.5 rounded border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">WX: CLEAR</div>
-                </div>
+            <div id="dock-body" class="transition-all duration-300">
+              <form id="booking-form" class="p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <input id="f-sat" type="hidden" value="" /><input id="f-station" type="hidden" value="" /><input id="f-band" type="hidden" value="X-Band" /><input id="f-dur" type="hidden" value="25" /><input id="f-prio" type="hidden" value="Routine" />
 
-                <div class="flex items-end justify-between gap-2 pt-1.5 border-t border-white/10">
+                <div class="lg:col-span-5 bento-pod p-3 flex flex-col justify-between gap-2.5">
                   <div>
-                    <div class="flex items-center gap-2">
-                      <span id="price-total" class="font-display font-extrabold text-2xl text-ivory leading-none">$218</span>
-                      <span id="snr-readout" class="font-mono text-[8.5px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-emeraldOk">14.2 dB</span>
-                    </div>
-                    <div id="price-breakdown" class="font-mono text-[8px] text-zinc-400 mt-1">$120 · 1.35× · 1.0×</div>
+                    <div class="flex items-center justify-between mb-1.5 px-0.5"><span class="font-mono text-[8.5px] font-semibold text-zinc-400 uppercase tracking-[0.18em]">01 · Orbital Asset</span><span id="sat-active-meta" class="font-mono text-[8.5px] text-nexus">LEO · 51.6° INC</span></div>
+                    <div id="sat-card-grid" class="grid grid-cols-2 gap-1.5"></div>
                   </div>
-                  <button type="submit" id="btn-submit-pass" class="px-4 py-2.5 rounded-xl bg-nexus hover:bg-nexusDeep text-ivory font-display font-bold text-[10px] uppercase tracking-[0.14em] cursor-pointer">
-                    LOCK PASS →
-                  </button>
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5 px-0.5"><span class="font-mono text-[8.5px] font-semibold text-zinc-400 uppercase tracking-[0.18em]">02 · Ground Node</span><span id="station-active-meta" class="font-mono text-[8.5px] text-emeraldOk">MASK 10° · ONLINE</span></div>
+                    <div id="station-card-grid" class="grid grid-cols-2 gap-1.5"></div>
+                  </div>
                 </div>
-              </div>
-            </form>
 
-            <div id="dock-passes-panel" class="hidden p-3.5">
-              <div id="kinetic-deck" class="flex items-stretch gap-3 overflow-x-auto pb-1"></div>
+                <div class="lg:col-span-4 bento-pod p-3 flex flex-col justify-between gap-2.5">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-[8.5px] font-semibold text-zinc-400 uppercase tracking-[0.18em]">03 · UTC Pass Slot</span>
+                      <div class="flex items-center gap-1">
+                        <button type="button" id="btn-time-prev" title="Shift -15m" class="w-5 h-5 rounded-md border border-white/10 bg-white/5 hover:border-nexus hover:text-ivory font-mono text-[10px] text-zinc-400 flex items-center justify-center transition cursor-pointer">‹</button>
+                        <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-obsidian/90 border border-white/15">
+                          <input id="f-start" type="time" value="03:00" min="00:00" max="11:30" step="300" class="bg-transparent font-mono text-[10px] font-bold text-nexus outline-none w-[58px] cursor-pointer" />
+                          <span class="font-mono text-[9px] text-zinc-600">→</span>
+                          <span id="f-end-preview" class="font-mono text-[10px] font-bold text-emeraldOk">03:25</span>
+                        </div>
+                        <button type="button" id="btn-time-next" title="Shift +15m" class="w-5 h-5 rounded-md border border-white/10 bg-white/5 hover:border-nexus hover:text-ivory font-mono text-[10px] text-zinc-400 flex items-center justify-center transition cursor-pointer">›</button>
+                      </div>
+                    </div>
+                    <div class="timeline-track-shell">
+                      <div class="timeline-grid-lines"></div>
+                      <div id="timeline-busy-blocks" class="absolute inset-0 pointer-events-none z-[1]"></div>
+                      <div id="timeline-active-window" class="absolute top-1 bottom-1 rounded-md pointer-events-none z-[2] transition-all duration-100"></div>
+                      <input id="f-start-slider" type="range" min="0" max="690" step="5" value="180" class="nexus-slider" />
+                    </div>
+                    <div class="flex justify-between font-mono text-[7.5px] text-zinc-500 px-0.5"><span>00:00</span><span>03:00</span><span>06:00</span><span>09:00</span><span>12:00Z</span></div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-1 px-0.5"><span class="font-mono text-[8.5px] font-semibold text-zinc-400 uppercase tracking-[0.18em]">RF Band</span><span id="band-spec-hint" class="font-mono text-[8.5px] text-emeraldOk">8.0–8.4 GHz · 1.35×</span></div>
+                    <div class="grid grid-cols-3 gap-1 bg-obsidian/70 p-1 rounded-xl border border-white/10">
+                      <button type="button" data-band="S-Band" class="band-pill py-1.5 rounded-lg font-mono text-[9.5px] font-medium text-zinc-400 hover:text-ivory transition cursor-pointer flex items-center justify-center gap-1"><span class="w-1 h-2 rounded-full bg-current opacity-55"></span>S-BAND</button>
+                      <button type="button" data-band="X-Band" class="band-pill band-pill-active py-1.5 rounded-lg font-mono text-[9.5px] font-bold transition cursor-pointer flex items-center justify-center gap-1"><span class="w-1 h-2.5 rounded-full bg-emeraldOk shadow-[0_0_6px_#22E5A8]"></span>X-BAND</button>
+                      <button type="button" data-band="Ka-Band" class="band-pill py-1.5 rounded-lg font-mono text-[9.5px] font-medium text-zinc-400 hover:text-ivory transition cursor-pointer flex items-center justify-center gap-1"><span class="w-1 h-3 rounded-full bg-current opacity-55"></span>KA-BAND</button>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-dur="15" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 bg-white/[0.02] text-zinc-400 hover:text-ivory hover:border-white/25 transition cursor-pointer">15m</button>
+                      <button type="button" data-dur="25" class="dur-pill dur-pill-active px-2.5 py-1 rounded-lg font-mono text-[9px] border font-bold transition cursor-pointer">25m</button>
+                      <button type="button" data-dur="35" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 bg-white/[0.02] text-zinc-400 hover:text-ivory hover:border-white/25 transition cursor-pointer">35m</button>
+                      <button type="button" data-dur="45" class="dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 bg-white/[0.02] text-zinc-400 hover:text-ivory hover:border-white/25 transition cursor-pointer">45m</button>
+                    </div>
+                    <div class="flex-1">
+                      <div class="grid grid-cols-3 gap-1 bg-obsidian/70 p-0.5 rounded-xl border border-white/10">
+                        <button type="button" data-prio="Routine" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] font-bold bg-ivory text-obsidian shadow-sm transition cursor-pointer">ROUT</button>
+                        <button type="button" data-prio="High" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] font-medium text-zinc-400 hover:text-warnAmber transition cursor-pointer">HIGH</button>
+                        <button type="button" data-prio="Emergency" class="prio-pill py-1 rounded-lg font-mono text-[8.5px] font-medium text-zinc-400 hover:text-alertRed transition cursor-pointer">EMERG</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-3 bento-pod p-3 flex flex-col justify-between gap-2.5 bg-gradient-to-br from-white/[0.03] to-nexus/[0.11]">
+                  <div class="flex items-center gap-2.5">
+                    <div class="shrink-0 flex flex-col items-center">
+                      <svg viewBox="0 0 116 66" class="w-[92px] h-[52px] overflow-visible">
+                        <defs>
+                          <linearGradient id="elev-grad-ok" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#7C6BFF" /><stop offset="100%" stop-color="#22E5A8" /></linearGradient>
+                          <filter id="elev-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+                        </defs>
+                        <path d="M 24 56 A 34 34 0 0 1 92 56" fill="none" stroke="rgba(165,180,252,0.10)" stroke-width="1" stroke-dasharray="2 3" />
+                        <path d="M 38 56 A 20 20 0 0 1 78 56" fill="none" stroke="rgba(165,180,252,0.08)" stroke-width="1" />
+                        <path d="M 12 56 A 46 46 0 0 1 104 56" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5" stroke-linecap="round" />
+                        <path id="gauge-mask-arc" d="M 12 56 A 46 46 0 0 1 16 44" fill="none" stroke="rgba(255,71,105,0.8)" stroke-width="5" stroke-linecap="round" />
+                        <path id="gauge-elev-arc" d="M 12 56 A 46 46 0 0 1 58 10" fill="none" stroke="url(#elev-grad-ok)" stroke-width="5" stroke-linecap="round" filter="url(#elev-glow)" />
+                        <circle id="gauge-elev-dot" cx="58" cy="10" r="3.4" fill="#F4F6FB" stroke="#22E5A8" stroke-width="1.6" filter="url(#elev-glow)" />
+                        <line x1="6" y1="56" x2="110" y2="56" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+                        <text id="gauge-elev-txt" x="58" y="42" text-anchor="middle" fill="#f4f6fb" font-family="Syne, sans-serif" font-size="14" font-weight="800">38°</text>
+                        <text id="gauge-mask-txt" x="58" y="52" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="7">MASK 10°</text>
+                      </svg>
+                    </div>
+                    <div class="flex-1 grid grid-cols-1 gap-1 font-mono text-[8px] min-w-0">
+                      <div id="pill-band" class="px-2 py-0.5 rounded-md border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">BAND: OK</div>
+                      <div id="pill-ta" class="px-2 py-0.5 rounded-md border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">TA GAP: 5m OK</div>
+                      <div id="pill-wx" class="px-2 py-0.5 rounded-md border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate">WX: CLEAR</div>
+                    </div>
+                  </div>
+                  <div class="flex items-end justify-between gap-2 pt-1.5 border-t border-white/10">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span id="price-total" class="font-display font-extrabold text-2xl text-ivory leading-none inline-block">$218</span>
+                        <span class="font-mono text-[8.5px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-emeraldOk" id="snr-readout">14.2 dB</span>
+                      </div>
+                      <div id="price-breakdown" class="font-mono text-[8px] text-zinc-400 truncate mt-1">$120 · 1.35× · 1.0×</div>
+                    </div>
+                    <button type="submit" id="btn-submit-pass" class="cta-shimmer shrink-0 px-4 py-2.5 rounded-xl bg-nexus hover:bg-nexusDeep text-ivory font-display font-bold text-[10px] uppercase tracking-[0.14em] active:scale-[0.97] transition shadow-[0_8px_24px_rgba(124,107,255,0.45)] cursor-pointer">LOCK PASS →</button>
+                  </div>
+                </div>
+              </form>
+              <div id="dock-passes-panel" class="hidden p-3.5"><div id="kinetic-deck" class="flex items-stretch gap-3 overflow-x-auto pb-1"></div></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="tab-stations" class="tab-panel hidden h-full flex flex-col justify-end">
+      <section id="tab-stations" class="tab-panel hidden h-full flex flex-col justify-end pb-1">
         <div class="pointer-events-auto nexus-glass rounded-3xl p-4 sm:p-5 max-h-[58vh] flex flex-col">
-          <h2 class="font-display font-bold text-base text-ivory pb-3 border-b border-white/10">12-Hour UTC Ground Station Gantt</h2>
-          <div id="gantt-rows" class="flex-1 overflow-y-auto space-y-2.5 pt-3"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+            <div><span class="font-mono text-[9px] text-emeraldOk uppercase tracking-[0.2em]">02 // NETWORK COMMAND</span><h2 class="font-display font-bold text-base sm:text-lg text-ivory">12-Hour UTC Ground Station Gantt</h2></div>
+            <div class="flex items-center gap-3 font-mono text-[9px] text-zinc-400">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emeraldOk/80"></span> CONFIRMED</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-nexus/85"></span> REROUTED</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-alertRed/85"></span> EMERGENCY</span>
+              <span class="hidden sm:flex items-center gap-1.5"><span class="w-3 h-2.5 rounded ta-hatch border border-white/20"></span> 5m SLEW</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-12 gap-3 pt-2.5 pb-1.5 font-mono text-[8.5px] text-zinc-500 uppercase tracking-widest">
+            <div class="col-span-4 lg:col-span-3">Ground Node · Controls</div>
+            <div class="col-span-8 lg:col-span-9 flex justify-between px-1"><span>00:00Z</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span><span>12:00Z</span></div>
+          </div>
+          <div id="gantt-rows" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
         </div>
       </section>
 
       <section id="tab-scenario" class="tab-panel hidden h-full flex items-center justify-center">
         <div class="pointer-events-auto nexus-glass rounded-3xl w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10 overflow-hidden">
-          <div class="lg:col-span-5 p-5 flex flex-col gap-3">
-            <h2 class="font-display font-bold text-lg text-ivory">Dynamic Scenario Loader</h2>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" data-preset="nominal" class="preset-btn py-2 rounded-xl border border-white/15 bg-white/5 font-mono text-[9.5px] text-ivory cursor-pointer">NOMINAL</button>
-              <button type="button" data-preset="heavy" class="preset-btn py-2 rounded-xl border border-white/15 bg-white/5 font-mono text-[9.5px] text-ivory cursor-pointer">HEAVY LOAD</button>
-              <button type="button" data-preset="storm" class="preset-btn py-2 rounded-xl border border-white/15 bg-white/5 font-mono text-[9.5px] text-ivory cursor-pointer">SOLAR STORM</button>
+          <div class="lg:col-span-5 p-5 flex flex-col gap-4">
+            <div>
+              <span class="font-mono text-[9px] text-warnAmber uppercase tracking-[0.2em]">03 // ROUND 2 ENGINE</span>
+              <h2 class="font-display font-bold text-lg text-ivory mt-0.5">Dynamic Scenario Loader</h2>
+              <p class="text-xs text-zinc-400 mt-1">Zero hard-coded schedules. Load any multi-satellite JSON or switch presets live.</p>
             </div>
-            <textarea id="json-textarea" rows="7" class="w-full bg-obsidian/90 border border-white/10 rounded-xl p-3 font-mono text-[10px] text-zinc-300"></textarea>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-preset="nominal" class="preset-btn px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-nexus font-mono text-[9.5px] font-semibold text-ivory transition cursor-pointer">NOMINAL</button>
+              <button type="button" data-preset="heavy" class="preset-btn px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-nexus font-mono text-[9.5px] font-semibold text-ivory transition cursor-pointer">HEAVY LOAD</button>
+              <button type="button" data-preset="storm" class="preset-btn px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:border-nexus font-mono text-[9.5px] font-semibold text-ivory transition cursor-pointer">SOLAR STORM</button>
+            </div>
+            <div class="space-y-1.5 flex-1 flex flex-col">
+              <div class="flex items-center justify-between"><span class="font-mono text-[9px] text-zinc-400 uppercase tracking-widest">Custom Scenario JSON</span><label class="font-mono text-[9px] text-nexus hover:underline cursor-pointer">UPLOAD .JSON<input id="json-file-input" type="file" accept=".json" class="hidden" /></label></div>
+              <textarea id="json-textarea" rows="7" placeholder='{"stations":[...], "satellites":[...], "bookings":[...]}' class="w-full flex-1 bg-obsidian/90 border border-white/10 focus:border-nexus rounded-xl p-3 font-mono text-[10px] text-zinc-300 outline-none resize-none"></textarea>
+            </div>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="btn-load-json" class="py-2 rounded-xl bg-nexus text-ivory font-display font-bold text-[10px] uppercase cursor-pointer">IMPORT JSON</button>
-              <button type="button" id="btn-export-json" class="py-2 rounded-xl border border-white/15 bg-white/5 text-ivory font-display font-bold text-[10px] uppercase cursor-pointer">EXPORT JSON</button>
+              <button type="button" id="btn-load-json" class="py-2 rounded-xl bg-nexus hover:bg-nexusDeep text-ivory font-display font-bold text-[10px] tracking-widest uppercase transition cursor-pointer">IMPORT JSON</button>
+              <button type="button" id="btn-export-json" class="py-2 rounded-xl border border-white/15 bg-white/5 hover:border-ivory text-ivory font-display font-bold text-[10px] tracking-widest uppercase transition cursor-pointer">EXPORT SCHEDULE</button>
             </div>
           </div>
-          <div class="lg:col-span-7 p-5 flex flex-col max-h-[76vh]">
-            <h3 class="font-display font-bold text-sm uppercase text-ivory pb-3 border-b border-white/10">Transparent Decision Audit Log</h3>
-            <div id="audit-log-list" class="flex-1 overflow-y-auto pt-3 space-y-2"></div>
+          <div class="lg:col-span-7 p-5 flex flex-col min-h-0 max-h-[76vh]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <div><h3 class="font-display font-bold text-sm uppercase tracking-wider text-ivory">Transparent Decision Audit Log</h3><p class="font-mono text-[9px] text-zinc-400">Every confirmation, preemption, reroute & constraint rejection explained.</p></div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-logfilter="ALL" class="log-filter-btn px-2.5 py-1 rounded-full font-mono text-[8.5px] font-bold bg-ivory text-obsidian cursor-pointer">ALL</button>
+                <button type="button" data-logfilter="REROUTE" class="log-filter-btn px-2.5 py-1 rounded-full font-mono text-[8.5px] text-zinc-400 hover:text-ivory cursor-pointer">REROUTE</button>
+                <button type="button" data-logfilter="REJECT" class="log-filter-btn px-2.5 py-1 rounded-full font-mono text-[8.5px] text-zinc-400 hover:text-ivory cursor-pointer">REJECT</button>
+              </div>
+            </div>
+            <div id="audit-log-list" class="flex-1 overflow-y-auto pt-3 space-y-2 pr-1"></div>
           </div>
         </div>
       </section>
@@ -394,11 +416,7 @@
 
   <script>
     const TURNAROUND_MIN = 5, DAY_MAX_MIN = 720;
-    const BAND_META = {
-      'S-Band': { mult: 1.0, spec: '2.0–2.3 GHz' },
-      'X-Band': { mult: 1.35, spec: '8.0–8.4 GHz' },
-      'Ka-Band': { mult: 1.8, spec: '25.5–27 GHz' }
-    };
+    const BAND_META = { 'S-Band': { mult: 1.0, spec: '2.0–2.3 GHz · 1.00×' }, 'X-Band': { mult: 1.35, spec: '8.0–8.4 GHz · 1.35×' }, 'Ka-Band': { mult: 1.8, spec: '25.5–27 GHz · 1.80×' } };
     const PRIO_MULT = { Routine: 1.0, High: 1.45, Emergency: 2.2 };
     const PRESETS = {
       nominal: {
@@ -406,7 +424,7 @@
           { id: 'JAI-1', name: 'Jaipur-1', lat: 26.9124, lon: 75.7873, bands: ['S-Band', 'X-Band'], mask: 10, baseRate: 120, outage: false, storm: false },
           { id: 'BLR-1', name: 'Bengaluru-1', lat: 12.9716, lon: 77.5946, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 8, baseRate: 155, outage: false, storm: false },
           { id: 'SVA-1', name: 'Svalbard-1', lat: 78.2232, lon: 15.6267, bands: ['X-Band', 'Ka-Band'], mask: 6, baseRate: 190, outage: false, storm: false },
-          { id: 'GDS-1', name: 'Goldstone-1', lat: 35.4267, lon: -116.89, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 10, baseRate: 175, outage: false, storm: false }
+          { id: 'GDS-1', name: 'Goldstone-1', lat: 35.4267, lon: -116.8900, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 10, baseRate: 175, outage: false, storm: false }
         ],
         satellites: [
           { id: 'ISS-ORBIT', name: 'ISS-Horizon', type: 'station', inc: 51.6, alt: 1.56, speed: 0.22, phase: 0.4, color: '#f4f6fb' },
@@ -415,193 +433,823 @@
           { id: 'ADITYA-R', name: 'Aditya-Relay', type: 'satellite', inc: 68.0, alt: 1.62, speed: 0.19, phase: 5.0, color: '#38E8FF' }
         ],
         bookings: [
-          { id: 'BK-101', satId: 'CARTO-3', stationId: 'JAI-1', band: 'X-Band', priority: 'Routine', start: 45, dur: 30, status: 'CONFIRMED', price: 218, elev: 44, reason: 'Nominal X-Band downlink locked.' }
+          { id: 'BK-101', satId: 'CARTO-3', stationId: 'JAI-1', band: 'X-Band', priority: 'Routine', start: 45, dur: 30, status: 'CONFIRMED', price: 218, elev: 44, reason: 'Nominal X-Band downlink locked above 10° mask.' },
+          { id: 'BK-102', satId: 'ISS-ORBIT', stationId: 'BLR-1', band: 'Ka-Band', priority: 'High', start: 110, dur: 35, status: 'CONFIRMED', price: 566, elev: 62, reason: 'High-priority telemetry stream assigned to Bengaluru-1.' },
+          { id: 'BK-103', satId: 'ADITYA-R', stationId: 'SVA-1', band: 'X-Band', priority: 'Routine', start: 210, dur: 40, status: 'CONFIRMED', price: 410, elev: 51, reason: 'Polar pass allocated on Svalbard-1.' },
+          { id: 'BK-104', satId: 'ASTRO-X', stationId: 'GDS-1', band: 'S-Band', priority: 'Routine', start: 300, dur: 25, status: 'CONFIRMED', price: 175, elev: 39, reason: 'Routine science dump confirmed on Goldstone-1.' }
         ]
       },
-      heavy: null,
-      storm: null
+      heavy: {
+        stations: [
+          { id: 'JAI-1', name: 'Jaipur-1', lat: 26.9124, lon: 75.7873, bands: ['S-Band', 'X-Band'], mask: 10, baseRate: 120, outage: false, storm: false },
+          { id: 'BLR-1', name: 'Bengaluru-1', lat: 12.9716, lon: 77.5946, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 8, baseRate: 155, outage: false, storm: false },
+          { id: 'SVA-1', name: 'Svalbard-1', lat: 78.2232, lon: 15.6267, bands: ['X-Band', 'Ka-Band'], mask: 6, baseRate: 190, outage: false, storm: false },
+          { id: 'GDS-1', name: 'Goldstone-1', lat: 35.4267, lon: -116.8900, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 10, baseRate: 175, outage: false, storm: false }
+        ],
+        satellites: [
+          { id: 'ISS-ORBIT', name: 'ISS-Horizon', type: 'station', inc: 51.6, alt: 1.56, speed: 0.22, phase: 0.4, color: '#f4f6fb' },
+          { id: 'CARTO-3', name: 'CartoSat-3', type: 'satellite', inc: 97.5, alt: 1.42, speed: 0.30, phase: 1.7, color: '#7C6BFF' },
+          { id: 'ASTRO-X', name: 'AstroSat-X', type: 'satellite', inc: 28.5, alt: 1.48, speed: 0.26, phase: 3.3, color: '#22E5A8' },
+          { id: 'ADITYA-R', name: 'Aditya-Relay', type: 'satellite', inc: 68.0, alt: 1.62, speed: 0.19, phase: 5.0, color: '#38E8FF' }
+        ],
+        bookings: [
+          { id: 'BK-201', satId: 'CARTO-3', stationId: 'JAI-1', band: 'X-Band', priority: 'Routine', start: 60, dur: 35, status: 'CONFIRMED', price: 227, elev: 42, reason: 'Congested morning window locked.' },
+          { id: 'BK-202', satId: 'ASTRO-X', stationId: 'JAI-1', band: 'S-Band', priority: 'High', start: 105, dur: 30, status: 'CONFIRMED', price: 209, elev: 48, reason: 'Scheduled with 10m turnaround buffer.' },
+          { id: 'BK-203', satId: 'ISS-ORBIT', stationId: 'BLR-1', band: 'Ka-Band', priority: 'High', start: 80, dur: 40, status: 'CONFIRMED', price: 647, elev: 65, reason: 'High-rate Ka-Band science burst.' },
+          { id: 'BK-204', satId: 'ADITYA-R', stationId: 'BLR-1', band: 'X-Band', priority: 'Routine', start: 130, dur: 30, status: 'CONFIRMED', price: 251, elev: 36, reason: 'Back-to-back pass with 10m slew gap.' },
+          { id: 'BK-205', satId: 'CARTO-3', stationId: 'SVA-1', band: 'X-Band', priority: 'Routine', start: 180, dur: 35, status: 'CONFIRMED', price: 359, elev: 55, reason: 'Polar pass allocated.' },
+          { id: 'BK-206', satId: 'ISS-ORBIT', stationId: 'GDS-1', band: 'Ka-Band', priority: 'Emergency', start: 240, dur: 30, status: 'CONFIRMED', price: 832, elev: 71, reason: 'Priority docking telemetry downlink.' }
+        ]
+      },
+      storm: {
+        stations: [
+          { id: 'JAI-1', name: 'Jaipur-1', lat: 26.9124, lon: 75.7873, bands: ['S-Band', 'X-Band'], mask: 10, baseRate: 120, outage: false, storm: false },
+          { id: 'BLR-1', name: 'Bengaluru-1', lat: 12.9716, lon: 77.5946, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 8, baseRate: 155, outage: false, storm: true },
+          { id: 'SVA-1', name: 'Svalbard-1', lat: 78.2232, lon: 15.6267, bands: ['X-Band', 'Ka-Band'], mask: 6, baseRate: 190, outage: true, storm: false },
+          { id: 'GDS-1', name: 'Goldstone-1', lat: 35.4267, lon: -116.8900, bands: ['S-Band', 'X-Band', 'Ka-Band'], mask: 10, baseRate: 175, outage: false, storm: false }
+        ],
+        satellites: [
+          { id: 'ISS-ORBIT', name: 'ISS-Horizon', type: 'station', inc: 51.6, alt: 1.56, speed: 0.22, phase: 0.4, color: '#f4f6fb' },
+          { id: 'CARTO-3', name: 'CartoSat-3', type: 'satellite', inc: 97.5, alt: 1.42, speed: 0.30, phase: 1.7, color: '#7C6BFF' },
+          { id: 'ASTRO-X', name: 'AstroSat-X', type: 'satellite', inc: 28.5, alt: 1.48, speed: 0.26, phase: 3.3, color: '#22E5A8' },
+          { id: 'ADITYA-R', name: 'Aditya-Relay', type: 'satellite', inc: 68.0, alt: 1.62, speed: 0.19, phase: 5.0, color: '#38E8FF' }
+        ],
+        bookings: [
+          { id: 'BK-301', satId: 'CARTO-3', stationId: 'JAI-1', band: 'X-Band', priority: 'High', start: 90, dur: 30, status: 'REROUTED', price: 292, elev: 41, reason: 'Rerouted from Svalbard-1 (OUTAGE) to Jaipur-1.' },
+          { id: 'BK-302', satId: 'ISS-ORBIT', stationId: 'GDS-1', band: 'Ka-Band', priority: 'High', start: 150, dur: 35, status: 'REROUTED', price: 639, elev: 59, reason: 'Ka-Band rain-fade avoided on Bengaluru-1 (STORM).' },
+          { id: 'BK-303', satId: 'ASTRO-X', stationId: 'JAI-1', band: 'S-Band', priority: 'Routine', start: 240, dur: 25, status: 'CONFIRMED', price: 120, elev: 37, reason: 'Clear-sky S-Band pass confirmed.' }
+        ]
+      }
     };
-    PRESETS.heavy = JSON.parse(JSON.stringify(PRESETS.nominal));
-    PRESETS.storm = JSON.parse(JSON.stringify(PRESETS.nominal));
-    PRESETS.storm.stations[2].outage = true;
-    PRESETS.storm.stations[1].storm = true;
 
     let state = { stations: [], satellites: [], bookings: [], logs: [], selectedBookingId: null, logFilter: 'ALL', nextId: 400 };
-    const minToHHMM = m => `${String(Math.floor(Math.max(0, m) / 60)).padStart(2, '0')}:${String(Math.round(Math.max(0, m) % 60)).padStart(2, '0')}`;
-    const hhmmToMin = s => { const [h, m] = (s || '03:00').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const minToHHMM = m => { const c = Math.max(0, Math.min(1439, Math.round(m))); return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`; };
+    const hhmmToMin = str => { if (!str || !str.includes(':')) return 180; const [h, m] = str.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 
     function computeElevation(satId, stationId, startMin) {
-      let h = 0; const k = `${satId}-${stationId}`;
-      for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
-      return Math.max(5, Math.min(82, Math.round(38 + Math.sin((startMin / 75) + (h * Math.PI / 180)) * 34)));
+      let hash = 0; const key = `${satId}-${stationId}`;
+      for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) % 360;
+      return Math.max(5, Math.min(82, Math.round(38 + Math.sin((startMin / 75) + (hash * Math.PI / 180)) * 34)));
+    }
+    function computePrice(station, band, priority, dur) {
+      const bMult = BAND_META[band]?.mult || 1.0, pMult = PRIO_MULT[priority] || 1.0, wx = station.storm ? 1.25 : 1.0;
+      return { total: Math.round(station.baseRate * bMult * pMult * (dur / 25) * wx), breakdown: `$${station.baseRate} · ${bMult}× · ${pMult}×${station.storm ? ' · +25% WX' : ''}` };
+    }
+    function getOverlappingBookings(stationId, start, dur, excludeId = null) {
+      const end = start + dur;
+      return state.bookings.filter(b => b.id !== excludeId && b.stationId === stationId && b.status !== 'REJECTED' && start < (b.start + b.dur + TURNAROUND_MIN) && end > (b.start - TURNAROUND_MIN));
     }
     function evaluateRequest(req, excludeId = null) {
-      const st = state.stations.find(s => s.id === req.stationId);
-      if (!st) return { ok: false, elev: 0, reason: 'Invalid station.' };
+      const station = state.stations.find(s => s.id === req.stationId);
+      if (!station) return { ok: false, reason: 'Invalid ground station selected.', elev: 0 };
       const elev = computeElevation(req.satId, req.stationId, req.start);
-      const overlaps = state.bookings.filter(b => b.id !== excludeId && b.stationId === req.stationId && b.status !== 'REJECTED' && req.start < b.start + b.dur + TURNAROUND_MIN && req.start + req.dur > b.start - TURNAROUND_MIN);
-      if (st.outage) return { ok: false, elev, bandOk: true, elevOk: true, wxFail: false, taOk: false, reason: `${st.name} offline.` };
-      if (!st.bands.includes(req.band)) return { ok: false, elev, bandOk: false, elevOk: true, wxFail: false, taOk: true, reason: `${st.name} lacks ${req.band}.` };
-      if (elev < st.mask) return { ok: false, elev, bandOk: true, elevOk: false, wxFail: false, taOk: true, reason: `Elevation ${elev}° below mask ${st.mask}°.` };
-      if (st.storm && req.band === 'Ka-Band') return { ok: false, elev, bandOk: true, elevOk: true, wxFail: true, taOk: true, reason: `Ka-Band rain-fade on ${st.name}.` };
-      if (overlaps.length) return { ok: false, elev, bandOk: true, elevOk: true, wxFail: false, taOk: false, reason: `Conflict with ${overlaps[0].id}.` };
-      return { ok: true, elev, bandOk: true, elevOk: true, wxFail: false, taOk: true, reason: 'All checks PASSED.' };
+      const bandOk = station.bands.includes(req.band), elevOk = elev >= station.mask, wxFail = station.storm && req.band === 'Ka-Band';
+      const overlaps = getOverlappingBookings(req.stationId, req.start, req.dur, excludeId);
+      if (station.outage) return { ok: false, elev, bandOk, elevOk, wxFail, taOk: false, reason: `${station.name} is currently OFFLINE (Outage).` };
+      if (!bandOk) return { ok: false, elev, bandOk, elevOk, wxFail, taOk: true, reason: `${station.name} does not support ${req.band} (Supports: ${station.bands.join(', ')}).` };
+      if (!elevOk) return { ok: false, elev, bandOk, elevOk, wxFail, taOk: true, reason: `Peak elevation ${elev}° is below ${station.name} terrain mask (${station.mask}°).` };
+      if (wxFail) return { ok: false, elev, bandOk, elevOk, wxFail, taOk: true, reason: `Ka-Band blocked due to severe rain-fade (STORM active on ${station.name}).` };
+      if (overlaps.length > 0) {
+        if (req.priority === 'Emergency' && overlaps.every(o => o.priority !== 'Emergency')) {
+          return { ok: true, preempt: true, displaced: overlaps, elev, bandOk, elevOk, wxFail, taOk: true, reason: `EMERGENCY preemption authorized — will displace & reroute ${overlaps.map(o => o.id).join(', ')}.` };
+        }
+        return { ok: false, elev, bandOk, elevOk, wxFail, taOk: false, reason: `Conflict / 5m turnaround violation with ${overlaps[0].id} (${minToHHMM(overlaps[0].start)}–${minToHHMM(overlaps[0].start + overlaps[0].dur)}).` };
+      }
+      return { ok: true, preempt: false, elev, bandOk, elevOk, wxFail, taOk: true, reason: 'All RF, elevation mask, turnaround, and weather checks PASSED.' };
     }
-    function addLog(type, title, detail) { state.logs.unshift({ ts: new Date().toISOString().substring(11, 19) + 'Z', type, title, detail }); }
-    function loadScenarioData(data, label) {
-      const d = JSON.parse(JSON.stringify(data));
-      state.stations = d.stations; state.satellites = d.satellites; state.bookings = d.bookings;
+    function findAlternativeSlot(booking) {
+      for (const offset of [0, 15, -15, 30, -30, 45, 60]) {
+        const candStart = booking.start + offset;
+        if (candStart < 0 || candStart + booking.dur > DAY_MAX_MIN) continue;
+        for (const st of state.stations) {
+          if (st.outage) continue;
+          const res = evaluateRequest({ satId: booking.satId, stationId: st.id, band: booking.band, priority: booking.priority, start: candStart, dur: booking.dur }, booking.id);
+          if (res.ok && !res.preempt) return { station: st, start: candStart, elev: res.elev };
+        }
+      }
+      return null;
+    }
+    function addLog(type, title, detail) {
+      state.logs.unshift({ id: Date.now() + Math.random(), ts: new Date().toISOString().substring(11, 19) + 'Z', type, title, detail });
+      if (state.logs.length > 60) state.logs.pop();
+    }
+    function setInspector(badge, msg, tone = 'neutral') {
+      const b = document.getElementById('insp-badge'), m = document.getElementById('insp-msg');
+      if (!b || !m) return;
+      b.textContent = badge; m.textContent = msg;
+      const tones = { ok: 'bg-emeraldOk/15 text-emeraldOk border-emeraldOk/40', warn: 'bg-warnAmber/15 text-warnAmber border-warnAmber/40', err: 'bg-alertRed/15 text-alertRed border-alertRed/40', neutral: 'bg-nexus/15 text-nexus border-nexus/30' };
+      b.className = `shrink-0 font-mono text-[8.5px] font-bold px-2 py-0.5 rounded-full border ${tones[tone] || tones.neutral}`;
+    }
+    function rerouteAffectedStation(stationId, triggerReason) {
+      const st = state.stations.find(s => s.id === stationId);
+      const affected = state.bookings.filter(b => b.stationId === stationId && b.status !== 'REJECTED' && (st.outage || (st.storm && b.band === 'Ka-Band')));
+      let moved = 0, dropped = 0;
+      affected.forEach(b => {
+        const alt = findAlternativeSlot(b);
+        if (alt) {
+          const oldSt = b.stationId; b.stationId = alt.station.id; b.start = alt.start; b.elev = alt.elev; b.status = 'REROUTED';
+          b.reason = `Auto-rerouted from ${oldSt} (${triggerReason}) → ${alt.station.name} at ${minToHHMM(alt.start)} UTC.`;
+          addLog('REROUTE', `${b.id} REROUTED → ${alt.station.name}`, b.reason); moved++;
+        } else {
+          b.status = 'REJECTED'; b.reason = `Displaced by ${triggerReason} on ${stationId}; no alternate valid slot found.`;
+          addLog('REJECT', `${b.id} DROPPED (${triggerReason})`, b.reason); dropped++;
+        }
+      });
+      if (affected.length > 0) setInspector('AUTO-REROUTE', `${triggerReason} on ${stationId}: ${moved} pass(es) rerouted, ${dropped} dropped.`, dropped > 0 ? 'err' : 'warn');
+    }
+    function loadScenarioData(data, label = 'Custom') {
+      state.stations = JSON.parse(JSON.stringify(data.stations || PRESETS.nominal.stations));
+      state.satellites = JSON.parse(JSON.stringify(data.satellites || PRESETS.nominal.satellites));
+      state.bookings = JSON.parse(JSON.stringify(data.bookings || []));
       state.selectedBookingId = state.bookings[0]?.id || null;
-      addLog('INFO', `SCENARIO: ${label}`, `${state.stations.length} stations loaded.`);
-      populateSelectors(); renderAllUI(); if (typeof rebuild3DEntities === 'function') rebuild3DEntities();
-    }
-    function populateSelectors() {
-      const satInput = document.getElementById('f-sat'), stInput = document.getElementById('f-station');
-      if (!satInput.value) satInput.value = state.satellites[0]?.id || '';
-      if (!stInput.value) stInput.value = state.stations[0]?.id || '';
-      document.getElementById('sat-card-grid').innerHTML = state.satellites.map(s => `<button type="button" data-val="${s.id}" class="asset-chip ${s.id === satInput.value ? 'selected' : ''}"><span class="text-[11px] font-bold text-ivory truncate">${s.name}</span></button>`).join('');
-      document.getElementById('station-card-grid').innerHTML = state.stations.map(s => `<button type="button" data-val="${s.id}" class="asset-chip ${s.id === stInput.value ? 'selected-node' : ''}"><span class="text-[11px] font-bold text-ivory truncate">${s.name}</span></button>`).join('');
-      document.querySelectorAll('#sat-card-grid .asset-chip').forEach(b => b.onclick = () => { satInput.value = b.dataset.val; populateSelectors(); updatePrecheck(); });
-      document.querySelectorAll('#station-card-grid .asset-chip').forEach(b => b.onclick = () => { stInput.value = b.dataset.val; populateSelectors(); updatePrecheck(); });
-    }
-    function updatePrecheck() {
-      const satId = document.getElementById('f-sat').value, stationId = document.getElementById('f-station').value;
-      const band = document.getElementById('f-band').value, priority = document.getElementById('f-prio').value;
-      const start = hhmmToMin(document.getElementById('f-start').value), dur = Number(document.getElementById('f-dur').value);
-      document.getElementById('f-end-preview').textContent = minToHHMM(start + dur);
-      const st = state.stations.find(s => s.id === stationId); if (!st) return;
-      const res = evaluateRequest({ satId, stationId, band, priority, start, dur });
-      const total = Math.round(st.baseRate * BAND_META[band].mult * PRIO_MULT[priority] * (dur / 25) * (st.storm ? 1.25 : 1));
-      document.getElementById('price-total').textContent = `$${total}`;
-      document.getElementById('insp-badge').textContent = res.ok ? 'READY' : 'CHECK';
-      document.getElementById('insp-msg').textContent = res.reason;
-      const win = document.getElementById('timeline-active-window');
-      win.style.left = `${(start / DAY_MAX_MIN) * 100}%`;
-      win.style.width = `${Math.max(2, (dur / DAY_MAX_MIN) * 100)}%`;
-      win.style.background = res.ok ? 'rgba(34,229,168,0.6)' : 'rgba(255,71,105,0.6)';
-    }
-    function renderAllUI() {
-      updatePrecheck();
-      document.getElementById('deck-count').textContent = state.bookings.length;
-      document.getElementById('kinetic-deck').innerHTML = state.bookings.map(b => `<div class="shrink-0 w-[220px] rounded-2xl p-3 bg-white/[0.04] border border-white/10"><div class="font-mono text-[9px] text-emeraldOk">${b.id} · ${b.band}</div><div class="font-display font-bold text-xs text-ivory">${b.satId} → ${b.stationId}</div><div class="font-mono text-[9px] text-zinc-400">${minToHHMM(b.start)}–${minToHHMM(b.start + b.dur)} UTC</div></div>`).join('');
-      document.getElementById('gantt-rows').innerHTML = state.stations.map(s => `<div class="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex justify-between font-mono text-xs"><span>${s.name}</span><span class="${s.outage ? 'text-alertRed' : 'text-emeraldOk'}">${s.outage ? 'OUTAGE' : 'ONLINE'}</span></div>`).join('');
-      document.getElementById('audit-log-list').innerHTML = state.logs.map(l => `<div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 font-mono text-[10px]"><strong class="text-ivory">${l.title}</strong> — <span class="text-zinc-400">${l.detail}</span></div>`).join('');
+      addLog('INFO', `SCENARIO LOADED: ${label.toUpperCase()}`, `${state.stations.length} ground stations, ${state.satellites.length} spacecraft, ${state.bookings.length} passes.`);
+      populateSelectors(); renderAllUI();
+      if (typeof rebuild3DEntities === 'function') rebuild3DEntities();
+      setInspector('LOADED', `Scenario "${label}" active with ${state.bookings.length} scheduled passes.`, 'ok');
     }
 
-    let scene, camera, renderer, globeGroup, cloudsMesh, sunLight, starField;
-    let camState = { theta: 1.25, phi: 1.14, targetTheta: 1.25, targetPhi: 1.14, radius: 3.3, targetRadius: 3.3, targetGlobeY: 0.16, dragging: false, lastX: 0, lastY: 0 };
-    const latLonToVec3 = (lat, lon, r = 1) => {
+    const getCraftIconSVG = (type, color) => type === 'station'
+      ? `<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><rect x="9" y="9" width="6" height="6" rx="1.2" fill="${color}" fill-opacity="0.22"/><line x1="5" y1="6" x2="5" y2="18"/><line x1="19" y1="6" x2="19" y2="18"/></svg>`
+      : `<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="8" width="6" height="8" rx="1.5" fill="${color}" fill-opacity="0.22"/><rect x="2.5" y="9.5" width="4.5" height="5" rx="0.8"/><rect x="17" y="9.5" width="4.5" height="5" rx="0.8"/><line x1="7" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="17" y2="12"/></svg>`;
+    const getDishIconSVG = color => `<svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a7 7 0 0 0 10-10L5 13z" fill="${color}" fill-opacity="0.18"/><path d="M10 13l-2 7h8"/><path d="M15 4a4 4 0 0 1 5 5"/></svg>`;
+
+    function syncCustomSelectUI() {
+      const sat = state.satellites.find(s => s.id === document.getElementById('f-sat')?.value) || state.satellites[0];
+      if (sat) {
+        const metaEl = document.getElementById('sat-active-meta');
+        if (metaEl) metaEl.textContent = `${sat.type === 'station' ? 'STATION' : 'LEO'} · ${sat.inc}° INC`;
+        document.querySelectorAll('#sat-card-grid .asset-chip').forEach(btn => btn.classList.toggle('selected', btn.dataset.val === sat.id));
+      }
+      const st = state.stations.find(s => s.id === document.getElementById('f-station')?.value) || state.stations[0];
+      if (st) {
+        const metaEl = document.getElementById('station-active-meta');
+        if (metaEl) {
+          metaEl.textContent = `MASK ${st.mask}° · ${st.outage ? 'OFFLINE' : st.storm ? 'STORM WX' : 'ONLINE'}`;
+          metaEl.className = st.outage ? 'font-mono text-[8.5px] text-alertRed' : st.storm ? 'font-mono text-[8.5px] text-warnAmber' : 'font-mono text-[8.5px] text-emeraldOk';
+        }
+        document.querySelectorAll('#station-card-grid .asset-chip').forEach(btn => btn.classList.toggle('selected-node', btn.dataset.val === st.id));
+      }
+    }
+
+    function populateSelectors() {
+      const satInput = document.getElementById('f-sat'), stInput = document.getElementById('f-station');
+      const satGrid = document.getElementById('sat-card-grid'), stGrid = document.getElementById('station-card-grid');
+      if (!satInput || !stInput) return;
+      if (!state.satellites.some(s => s.id === satInput.value)) satInput.value = state.satellites[0]?.id || '';
+      if (!state.stations.some(s => s.id === stInput.value)) stInput.value = state.stations[0]?.id || '';
+
+      if (satGrid) {
+        satGrid.innerHTML = state.satellites.map(s => `<button type="button" data-val="${s.id}" class="asset-chip ${s.id === satInput.value ? 'selected' : ''}"><div class="w-7 h-7 rounded-lg bg-obsidian/80 border border-white/10 flex items-center justify-center shrink-0">${getCraftIconSVG(s.type, s.color || '#7C6BFF')}</div><div class="min-w-0 flex-1"><div class="text-[11px] font-bold text-ivory truncate leading-tight">${s.name}</div><div class="font-mono text-[8px] text-zinc-400 truncate mt-0.5">${s.inc}° · ${s.type === 'station' ? 'ISS' : 'SAT'}</div></div></button>`).join('');
+        satGrid.querySelectorAll('.asset-chip').forEach(btn => btn.addEventListener('click', () => { satInput.value = btn.dataset.val; syncCustomSelectUI(); playDockClick('book'); updatePrecheck(); }));
+      }
+      if (stGrid) {
+        stGrid.innerHTML = state.stations.map(st => {
+          const dotCol = st.outage ? '#FF4769' : st.storm ? '#FBBF24' : '#22E5A8';
+          return `<button type="button" data-val="${st.id}" class="asset-chip ${st.id === stInput.value ? 'selected-node' : ''}"><div class="w-7 h-7 rounded-lg bg-obsidian/80 border border-white/10 flex items-center justify-center shrink-0 relative">${getDishIconSVG(dotCol)}<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full" style="background:${dotCol};box-shadow:0 0 8px ${dotCol};"></span></div><div class="min-w-0 flex-1"><div class="text-[11px] font-bold text-ivory truncate leading-tight">${st.name}</div><div class="font-mono text-[8px] text-zinc-400 truncate mt-0.5">${st.bands.map(b => b.replace('-Band', '')).join('·')} · ${st.mask}°</div></div></button>`;
+        }).join('');
+        stGrid.querySelectorAll('.asset-chip').forEach(btn => btn.addEventListener('click', () => {
+          stInput.value = btn.dataset.val; syncCustomSelectUI(); playDockClick('passes');
+          const st = state.stations.find(s => s.id === btn.dataset.val);
+          if (st && typeof focusOnLatLon === 'function') focusOnLatLon(st.lat, st.lon);
+          updatePrecheck();
+        }));
+      }
+      syncCustomSelectUI();
+    }
+
+    function renderTimelineOverlay(stationId, start, dur, isOk, isPreempt) {
+      const busyWrap = document.getElementById('timeline-busy-blocks'), activeWin = document.getElementById('timeline-active-window');
+      if (busyWrap) {
+        busyWrap.innerHTML = state.bookings.filter(b => b.stationId === stationId && b.status !== 'REJECTED').map(b => `<div style="left:${(b.start / DAY_MAX_MIN) * 100}%;width:${Math.max(1.8, (b.dur / DAY_MAX_MIN) * 100)}%;" class="absolute top-1.5 bottom-1.5 rounded bg-white/15 border border-white/25"></div>`).join('');
+      }
+      if (activeWin) {
+        activeWin.style.left = `${(start / DAY_MAX_MIN) * 100}%`; activeWin.style.width = `${Math.max(2.2, (dur / DAY_MAX_MIN) * 100)}%`;
+        activeWin.style.background = isPreempt ? 'linear-gradient(90deg, rgba(255,71,105,0.65), rgba(124,107,255,0.65))' : !isOk ? 'rgba(255,71,105,0.55)' : 'linear-gradient(90deg, rgba(124,107,255,0.65), rgba(34,229,168,0.65))';
+        activeWin.style.boxShadow = isPreempt ? '0 0 14px rgba(255,71,105,0.6)' : !isOk ? '0 0 14px rgba(255,71,105,0.5)' : '0 0 14px rgba(34,229,168,0.45)';
+      }
+    }
+
+    const polarToCartesian = (cx, cy, r, deg) => ({ x: cx + r * Math.cos(deg * Math.PI / 180), y: cy - r * Math.sin(deg * Math.PI / 180) });
+    const describeArc = (cx, cy, r, sDeg, eDeg) => { const s = polarToCartesian(cx, cy, r, sDeg), e = polarToCartesian(cx, cy, r, eDeg); return `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} A ${r} ${r} 0 ${Math.abs(eDeg - sDeg) > 180 ? 1 : 0} 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)}`; };
+
+    function updatePrecheck() {
+      const satId = document.getElementById('f-sat')?.value, stationId = document.getElementById('f-station')?.value;
+      const band = document.getElementById('f-band')?.value || 'X-Band', priority = document.getElementById('f-prio')?.value || 'Routine';
+      const start = hhmmToMin(document.getElementById('f-start')?.value || '03:00'), dur = Number(document.getElementById('f-dur')?.value || 25);
+      const endEl = document.getElementById('f-end-preview'); if (endEl) endEl.textContent = minToHHMM(start + dur);
+      const station = state.stations.find(s => s.id === stationId); if (!station) return;
+
+      const res = evaluateRequest({ satId, stationId, band, priority, start, dur });
+      const price = computePrice(station, band, priority, dur);
+      const maskAngle = Math.min(85, station.mask), elevAngle = Math.min(88, res.elev);
+      const maskArc = document.getElementById('gauge-mask-arc'), elevArc = document.getElementById('gauge-elev-arc'), elevDot = document.getElementById('gauge-elev-dot');
+      if (maskArc) maskArc.setAttribute('d', describeArc(58, 56, 46, 180, 180 - maskAngle));
+      if (elevArc) { elevArc.setAttribute('d', describeArc(58, 56, 46, 180, 180 - elevAngle)); elevArc.setAttribute('stroke', res.elevOk ? 'url(#elev-grad-ok)' : '#FF4769'); }
+      if (elevDot) { const tip = polarToCartesian(58, 56, 46, 180 - elevAngle); elevDot.setAttribute('cx', tip.x.toFixed(1)); elevDot.setAttribute('cy', tip.y.toFixed(1)); elevDot.setAttribute('stroke', res.elevOk ? '#22E5A8' : '#FF4769'); }
+      document.getElementById('gauge-elev-txt').textContent = `${res.elev}°`;
+      document.getElementById('gauge-mask-txt').textContent = `MASK ${station.mask}°`;
+      renderTimelineOverlay(stationId, start, dur, res.ok, res.preempt);
+
+      const snr = Math.max(2.1, (res.elev * 0.28 + (band === 'Ka-Band' ? 3.5 : band === 'X-Band' ? 1.8 : 0.4) - (station.storm ? 6.5 : 0))).toFixed(1);
+      document.getElementById('snr-readout').textContent = `${snr} dB`;
+
+      const setPill = (id, ok, text) => { const el = document.getElementById(id); if (!el) return; el.textContent = text; el.className = ok ? 'px-2 py-0.5 rounded border border-emeraldOk/35 bg-emeraldOk/10 text-emeraldOk truncate' : 'px-2 py-0.5 rounded border border-alertRed/45 bg-alertRed/15 text-alertRed truncate'; };
+      setPill('pill-band', res.bandOk, res.bandOk ? `BAND: ${band} OK` : `BAND: NO ${band}`);
+      setPill('pill-ta', res.taOk, res.preempt ? 'TA GAP: PREEMPT' : res.taOk ? 'TA GAP: 5m OK' : 'TA GAP: CONFLICT');
+      setPill('pill-wx', !res.wxFail && !station.outage, station.outage ? 'NODE: OFFLINE' : res.wxFail ? 'WX: KA BLOCKED' : station.storm ? 'WX: STORM (+25%)' : 'WX: CLEAR');
+
+      const priceEl = document.getElementById('price-total');
+      if (priceEl) {
+        priceEl.textContent = `$${price.total}`;
+        if (priceEl.dataset.lastVal !== String(price.total)) {
+          priceEl.dataset.lastVal = String(price.total);
+          priceEl.classList.remove('telemetry-pop'); void priceEl.offsetWidth; priceEl.classList.add('telemetry-pop');
+        }
+      }
+      document.getElementById('price-breakdown').textContent = price.breakdown;
+
+      const submitBtn = document.getElementById('btn-submit-pass');
+      if (submitBtn) {
+        if (res.preempt) { submitBtn.textContent = 'PREEMPT →'; submitBtn.className = 'cta-shimmer shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-r from-alertRed to-nexus text-ivory font-display font-bold text-[10px] uppercase tracking-[0.14em] hover:brightness-110 active:scale-[0.97] transition shadow-[0_8px_24px_rgba(255,71,105,0.45)] cursor-pointer'; }
+        else if (!res.ok) { submitBtn.textContent = 'LOG REJECT'; submitBtn.className = 'cta-shimmer shrink-0 px-4 py-2.5 rounded-xl bg-obsidian/90 border border-alertRed/60 text-alertRed font-display font-bold text-[10px] uppercase tracking-[0.14em] hover:bg-alertRed/15 transition cursor-pointer'; }
+        else { submitBtn.textContent = 'LOCK PASS →'; submitBtn.className = 'cta-shimmer shrink-0 px-4 py-2.5 rounded-xl bg-nexus hover:bg-nexusDeep text-ivory font-display font-bold text-[10px] uppercase tracking-[0.14em] active:scale-[0.97] transition shadow-[0_8px_24px_rgba(124,107,255,0.45)] cursor-pointer'; }
+      }
+    }
+
+    function renderKineticDeck() {
+      const countEl = document.getElementById('deck-count'), deckEl = document.getElementById('kinetic-deck');
+      if (!deckEl) return;
+      if (countEl) countEl.textContent = `${state.bookings.length}`;
+      if (state.bookings.length === 0) { deckEl.innerHTML = `<div class="text-xs font-mono text-zinc-500 py-4 px-2">No passes scheduled yet. Use + NEW PASS to book a slot.</div>`; return; }
+      deckEl.innerHTML = state.bookings.map((b, idx) => {
+        const sat = state.satellites.find(s => s.id === b.satId)?.name || b.satId, st = state.stations.find(s => s.id === b.stationId)?.name || b.stationId;
+        const isSel = b.id === state.selectedBookingId;
+        const statusColor = b.status === 'CONFIRMED' ? 'bg-emeraldOk text-obsidian' : b.status === 'REROUTED' ? 'bg-nexus text-ivory' : 'bg-alertRed text-ivory';
+        const barColor = b.status === 'CONFIRMED' ? 'bg-emeraldOk' : b.status === 'REROUTED' ? 'bg-nexus' : 'bg-alertRed';
+        return `<div onclick="selectBooking('${b.id}')" style="animation-delay:${idx * 55}ms" class="strip-card-anim shrink-0 w-[235px] rounded-2xl p-3 bg-white/[0.03] border ${isSel ? 'border-nexus shadow-[0_0_20px_rgba(124,107,255,0.32)] bg-nexus/[0.09]' : 'border-white/10 hover:border-white/25'} transition cursor-pointer relative overflow-hidden"><div class="absolute left-0 top-0 bottom-0 w-1 ${barColor}"></div><div class="pl-2 space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="font-mono text-[9.5px] font-bold text-zinc-300">${b.id} · ${b.band}</span><span class="font-mono text-[8px] font-bold px-1.5 py-0.5 rounded ${statusColor}">${b.status}</span></div><div class="font-display font-bold text-xs text-ivory truncate">${sat} → ${st}</div><div class="flex items-center justify-between font-mono text-[9px] text-zinc-400"><span>${minToHHMM(b.start)}–${minToHHMM(b.start + b.dur)} UTC</span><span class="text-ivory font-semibold">$${b.price}</span></div></div></div>`;
+      }).join('');
+    }
+
+    function renderGantt() {
+      const wrap = document.getElementById('gantt-rows'); if (!wrap) return;
+      wrap.innerHTML = state.stations.map((st, idx) => {
+        const stBookings = state.bookings.filter(b => b.stationId === st.id && b.status !== 'REJECTED');
+        const utilPct = Math.min(100, Math.round((stBookings.reduce((s, b) => s + b.dur, 0) / DAY_MAX_MIN) * 100));
+        const blocksHtml = stBookings.map(b => {
+          const left = (b.start / DAY_MAX_MIN) * 100, width = (b.dur / DAY_MAX_MIN) * 100, taWidth = (TURNAROUND_MIN / DAY_MAX_MIN) * 100;
+          const satName = state.satellites.find(s => s.id === b.satId)?.name || b.satId;
+          const bg = b.priority === 'Emergency' ? 'bg-alertRed/85 border-alertRed' : b.status === 'REROUTED' ? 'bg-nexus/85 border-nexus' : 'bg-emeraldOk/75 border-emeraldOk text-obsidian';
+          return `<div onclick="selectBooking('${b.id}')" title="${b.id}: ${satName} (${minToHHMM(b.start)}–${minToHHMM(b.start + b.dur)})" style="left:${left}%; width:${Math.max(width, 2.5)}%;" class="absolute top-1 bottom-1 rounded-md border px-1.5 flex items-center overflow-hidden cursor-pointer hover:brightness-110 transition ${bg}"><span class="font-mono text-[8.5px] font-bold truncate">${satName}</span></div><div style="left:${left + width}%; width:${taWidth}%;" class="absolute top-1.5 bottom-1.5 ta-hatch rounded-r pointer-events-none"></div>`;
+        }).join('');
+        return `<div style="animation-delay:${idx * 65}ms" class="gantt-row-anim grid grid-cols-12 gap-3 items-center"><div class="col-span-4 lg:col-span-3 flex items-center justify-between gap-2 bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2"><div class="min-w-0"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full ${st.outage ? 'bg-alertRed' : st.storm ? 'bg-warnAmber' : 'bg-emeraldOk'}"></span><span class="font-display font-bold text-xs text-ivory truncate">${st.name}</span></div><div class="font-mono text-[8.5px] text-zinc-400 mt-0.5">${utilPct}% UTIL · MASK ${st.mask}°</div></div><div class="flex items-center gap-1 shrink-0"><button type="button" onclick="toggleStationOutage('${st.id}')" class="px-2 py-1 rounded-md font-mono text-[8px] font-bold border transition cursor-pointer ${st.outage ? 'bg-alertRed text-white border-alertRed' : 'border-white/15 text-zinc-400 hover:text-alertRed hover:border-alertRed/50'}">OUTAGE</button><button type="button" onclick="toggleStationStorm('${st.id}')" class="px-2 py-1 rounded-md font-mono text-[8px] font-bold border transition cursor-pointer ${st.storm ? 'bg-warnAmber text-obsidian border-warnAmber' : 'border-white/15 text-zinc-400 hover:text-warnAmber hover:border-warnAmber/50'}">STORM</button></div></div><div class="col-span-8 lg:col-span-9 relative h-11 rounded-xl bg-obsidian/80 border border-white/10 overflow-hidden">${st.outage ? '<div class="absolute inset-0 bg-alertRed/15 flex items-center justify-center font-mono text-[9px] font-bold tracking-[0.25em] text-alertRed">STATION OFFLINE // OUTAGE</div>' : blocksHtml}</div></div>`;
+      }).join('');
+    }
+
+    function renderAuditLogs() {
+      const list = document.getElementById('audit-log-list'); if (!list) return;
+      const filtered = state.logs.filter(l => state.logFilter === 'ALL' || l.type === state.logFilter);
+      if (filtered.length === 0) { list.innerHTML = `<div class="font-mono text-[10px] text-zinc-500 py-6 text-center">No matching audit events yet.</div>`; return; }
+      list.innerHTML = filtered.map((l, idx) => {
+        const badge = l.type === 'REJECT' ? 'bg-alertRed/20 text-alertRed border-alertRed/40' : l.type === 'REROUTE' ? 'bg-nexus/20 text-nexus border-nexus/40' : l.type === 'BOOK' ? 'bg-emeraldOk/20 text-emeraldOk border-emeraldOk/40' : 'bg-white/10 text-zinc-300 border-white/20';
+        return `<div style="animation-delay:${Math.min(idx, 8) * 40}ms" class="log-item-anim p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-start gap-3"><span class="shrink-0 font-mono text-[8.5px] font-bold px-2 py-0.5 rounded border ${badge}">${l.type}</span><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><span class="font-mono text-[10px] font-bold text-ivory truncate">${l.title}</span><span class="font-mono text-[8.5px] text-zinc-500 shrink-0">${l.ts}</span></div><p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">${l.detail}</p></div></div>`;
+      }).join('');
+    }
+
+    function renderAllUI() { updatePrecheck(); renderKineticDeck(); renderGantt(); renderAuditLogs(); if (typeof syncStationVisuals === 'function') syncStationVisuals(); }
+
+    window.selectBooking = id => {
+      state.selectedBookingId = id;
+      const b = state.bookings.find(x => x.id === id);
+      if (b) {
+        const st = state.stations.find(s => s.id === b.stationId);
+        setInspector(b.status, `${b.id}: ${b.reason}`, b.status === 'CONFIRMED' ? 'ok' : b.status === 'REROUTED' ? 'warn' : 'err');
+        if (st && typeof focusOnLatLon === 'function') focusOnLatLon(st.lat, st.lon);
+      }
+      renderKineticDeck();
+    };
+    window.toggleStationOutage = id => {
+      const st = state.stations.find(s => s.id === id); if (!st) return;
+      st.outage = !st.outage;
+      addLog('INFO', `${st.name} OUTAGE ${st.outage ? 'TRIGGERED' : 'CLEARED'}`, st.outage ? 'Evaluating scheduled passes for automatic rerouting.' : 'Node back online.');
+      if (st.outage) rerouteAffectedStation(st.id, 'STATION OUTAGE');
+      populateSelectors(); renderAllUI();
+    };
+    window.toggleStationStorm = id => {
+      const st = state.stations.find(s => s.id === id); if (!st) return;
+      st.storm = !st.storm;
+      addLog('INFO', `${st.name} STORM ${st.storm ? 'ACTIVE' : 'CLEARED'}`, st.storm ? 'Ka-Band rain-fade active; S/X-Band +25% surcharge.' : 'Clear skies restored.');
+      if (st.storm) rerouteAffectedStation(st.id, 'KA-BAND STORM');
+      populateSelectors(); renderAllUI();
+    };
+
+    /* 3D EARTH & ORBITAL ENGINE */
+    let scene, camera, renderer, globeGroup, earthMesh, cloudsMesh, sunLight, starFieldFar = null, starFieldNear = null;
+    let introProgress = 0, stationMeshes = {}, satObjects = {}, activeBeamLine = null, beamPulseMesh = null, pulseWaveMesh = null, pulseWaveProgress = 0;
+    let camState = { theta: -1.45, phi: 1.52, targetTheta: -1.45, targetPhi: 1.52, radius: 12.5, targetRadius: 12.5, targetGlobeY: 0.16, currentMode: 'operator', dragging: false, lastX: 0, lastY: 0, autoRotate: true, craftCamIdx: -1 };
+
+    let audioCtx = null;
+    function playSynth(freqs, type = 'sine', step = 0.055, dur = 0.2, vol = 0.03) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        if (!audioCtx) audioCtx = new AC(); if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(f, now + i * step);
+          gain.gain.setValueAtTime(0.0001, now + i * step);
+          gain.gain.exponentialRampToValueAtTime(vol, now + i * step + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * step + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + i * step); osc.stop(now + i * step + dur + 0.02);
+        });
+      } catch (_) {}
+    }
+    const playModeChime = m => playSynth(m === 'operator' ? [440, 660] : m === 'stations' ? [520, 780] : [360, 540], 'sine', 0.055, 0.18, 0.035);
+    const playDockClick = m => playSynth([m === 'passes' ? 580 : 480], 'triangle', 0, 0.09, 0.025);
+    const playOrbitalPulseSound = () => playSynth([330, 495, 660, 990], 'sine', 0.045, 0.28, 0.03);
+
+    let modeBannerTimer = null;
+    function showModeBanner(code, sub, colorHex) {
+      const banner = document.getElementById('mode-banner'), dot = document.getElementById('mode-banner-dot'), codeEl = document.getElementById('mode-banner-code'), subEl = document.getElementById('mode-banner-sub');
+      if (!banner) return;
+      codeEl.textContent = code; codeEl.style.color = colorHex; subEl.textContent = sub;
+      dot.style.backgroundColor = colorHex; dot.style.boxShadow = `0 0 10px ${colorHex}`;
+      banner.classList.add('show'); clearTimeout(modeBannerTimer);
+      modeBannerTimer = setTimeout(() => banner.classList.remove('show'), 1800);
+    }
+
+    function applyModeChoreography(mode) {
+      camState.currentMode = mode; camState.craftCamIdx = -1; updateCraftCamUI();
+      if (mode === 'operator') { camState.targetRadius = 3.30; camState.targetPhi = 1.14; camState.targetGlobeY = 0.16; camState.autoRotate = true; showModeBanner('01 // OPERATOR', 'PASS BOOKING & RF LINK LOCK', '#7C6BFF'); }
+      else if (mode === 'stations') { camState.targetRadius = 2.82; camState.targetPhi = 0.94; camState.targetTheta += 0.55; camState.targetGlobeY = 0.36; camState.autoRotate = true; showModeBanner('02 // STATIONS', 'GROUND NETWORK & ANTENNA GANTT', '#22E5A8'); }
+      else if (mode === 'scenario') { camState.targetRadius = 4.40; camState.targetPhi = 1.28; camState.targetTheta -= 0.45; camState.targetGlobeY = 0.0; camState.autoRotate = true; showModeBanner('03 // SCENARIO', 'DYNAMIC LOADER & AUDIT ENGINE', '#FBBF24'); }
+      playModeChime(mode);
+    }
+
+    function latLonToVec3(lat, lon, r = 1) {
       const phi = (90 - lat) * Math.PI / 180, theta = (lon + 180) * Math.PI / 180;
       return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
-    };
-    function createCubeSat12U(color) {
-      const g = new THREE.Group();
-      const foil = new THREE.MeshStandardMaterial({ color: 0xd4a024, metalness: 0.9, roughness: 0.28 });
-      const frame = new THREE.MeshStandardMaterial({ color: 0xd0d7e2, metalness: 0.85, roughness: 0.28 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x19202c, metalness: 0.7, roughness: 0.4 });
-      const solar = new THREE.MeshStandardMaterial({ color: 0x143d7a, metalness: 0.65, roughness: 0.22 });
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.056, 0.036), foil));
-      [-0.0085, 0.0085].forEach(x => { const c = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.013, 0.012), dark); c.position.set(x, 0.016, 0.022); g.add(c); });
-      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.015, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), frame);
-      dish.position.set(0, -0.012, 0.024); dish.rotation.x = Math.PI * 0.7; g.add(dish);
-      [-1, 1].forEach(s => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.034, 0.004), solar); w.position.set(s * 0.064, -0.004, 0); g.add(w); });
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), new THREE.MeshBasicMaterial({ color }));
-      dot.position.set(0, 0.031, 0.02); g.add(dot);
-      return g;
     }
-    let satMeshes = [];
+    window.focusOnLatLon = (lat, lon) => {
+      camState.craftCamIdx = -1; updateCraftCamUI(); camState.autoRotate = false;
+      const v = latLonToVec3(lat, lon, 1);
+      camState.targetTheta = Math.atan2(v.x, v.z); camState.targetPhi = Math.max(0.45, Math.min(Math.PI - 0.45, Math.acos(v.y))); camState.targetRadius = 2.95;
+    };
+
+    function createFallbackEarthTexture() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#102847'); g.addColorStop(0.5, '#0b1e38'); g.addColorStop(1, '#102847');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512); ctx.fillStyle = '#1f4232';
+      for (let i = 0; i < 42; i++) { ctx.beginPath(); ctx.ellipse((i * 97) % 1024, 90 + (i * 53) % 330, 45 + (i % 5) * 18, 22 + (i % 4) * 12, i * 0.4, 0, Math.PI * 2); ctx.fill(); }
+      return new THREE.CanvasTexture(c);
+    }
+    function createStarSpriteTexture() {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(240,248,255,0.92)'); g.addColorStop(0.42, 'rgba(185,215,255,0.32)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+    }
+    function createRealStarfield(count, minR, maxR, size, opacity, spriteTex) {
+      const geo = new THREE.BufferGeometry(), pos = new Float32Array(count * 3), cols = new Float32Array(count * 3);
+      const pal = [new THREE.Color(0xcadfff), new THREE.Color(0xf4f7ff), new THREE.Color(0xffffff), new THREE.Color(0xfff1d6), new THREE.Color(0xffd2a6)];
+      for (let i = 0; i < count; i++) {
+        const r = minR + Math.random() * (maxR - minR), th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(ph) * Math.cos(th); pos[i * 3 + 1] = r * Math.cos(ph); pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+        const col = pal[Math.floor(Math.random() * pal.length)], br = 0.55 + Math.random() * 0.45;
+        cols[i * 3] = col.r * br; cols[i * 3 + 1] = col.g * br; cols[i * 3 + 2] = col.b * br;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      return new THREE.Points(geo, new THREE.PointsMaterial({ size, map: spriteTex, vertexColors: true, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+    }
+    function createMLIFoilTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256; const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c99324'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256; ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,224,130,0.38)' : 'rgba(92,58,8,0.42)';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 26); ctx.lineTo(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 26); ctx.closePath(); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; return tex;
+    }
+    function createSolarPanelTexture(tint = '#0c234d') {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const ctx = c.getContext('2d');
+      ctx.fillStyle = tint; ctx.fillRect(0, 0, 256, 128); ctx.strokeStyle = 'rgba(180,215,255,0.35)'; ctx.lineWidth = 1.5;
+      for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke(); }
+      for (let y = 0; y <= 128; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; return tex;
+    }
+    function createSpaceEnvMap() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 128); g.addColorStop(0, '#091120'); g.addColorStop(0.35, '#3b5985'); g.addColorStop(0.55, '#d6e4ff'); g.addColorStop(0.75, '#473854'); g.addColorStop(1, '#050812');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128); const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; return tex;
+    }
+
+    let mliTex = null, solarBlueTex = null, solarGoldTex = null;
+    function createSatelliteModel(accentColor) {
+      const root = new THREE.Group(), accent = new THREE.Color(accentColor || '#7C6BFF');
+      const foilMat = new THREE.MeshStandardMaterial({ map: mliTex, bumpMap: mliTex, bumpScale: 0.025, metalness: 0.92, roughness: 0.25 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0xcfd6e0, metalness: 0.85, roughness: 0.28 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a202c, metalness: 0.72, roughness: 0.42 });
+      const lensMat = new THREE.MeshStandardMaterial({ color: 0x091321, metalness: 0.95, roughness: 0.08 });
+      const solarMat = new THREE.MeshStandardMaterial({ map: solarBlueTex, metalness: 0.65, roughness: 0.2, emissive: 0x081e42, emissiveIntensity: 0.35 });
+      const busW = 0.036, busH = 0.056, busD = 0.036;
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(busW, busH, busD), foilMat));
+      const railGeo = new THREE.CylinderGeometry(0.0024, 0.0024, busH + 0.004, 6);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const r = new THREE.Mesh(railGeo, frameMat); r.position.set(sx * busW * 0.5, 0, sz * busD * 0.5); root.add(r); });
+      [-0.0085, 0.0085].forEach(xCam => {
+        const cam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.013, 0.012), darkMat); cam.position.set(xCam, 0.016, busD * 0.5 + 0.004); root.add(cam);
+        const optic = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.003, 12), lensMat); optic.rotation.x = Math.PI / 2; optic.position.set(xCam, 0.016, busD * 0.5 + 0.0115); root.add(optic);
+      });
+      const dishGroup = new THREE.Group(); dishGroup.position.set(0.003, -0.012, busD * 0.5 + 0.005); dishGroup.rotation.set(0.28, -0.22, 0);
+      const dishShell = new THREE.Mesh(new THREE.SphereGeometry(0.0155, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), new THREE.MeshStandardMaterial({ color: 0xe6ebf2, metalness: 0.65, roughness: 0.25, side: THREE.DoubleSide }));
+      dishShell.rotation.x = Math.PI * 0.5; dishGroup.add(dishShell); root.add(dishGroup);
+      [-1, 1].forEach(side => {
+        const wingW = 0.088, wingH = 0.034;
+        const wf = new THREE.Mesh(new THREE.BoxGeometry(wingW, wingH, 0.003), frameMat); wf.position.set(side * (busW * 0.5 + 0.006 + wingW * 0.5), -0.004, 0); wf.rotation.y = side * -0.14; root.add(wf);
+        const cells = new THREE.Mesh(new THREE.BoxGeometry(wingW - 0.004, wingH - 0.004, 0.0038), solarMat); cells.position.copy(wf.position); cells.rotation.copy(wf.rotation); root.add(cells);
+      });
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 8), new THREE.MeshBasicMaterial({ color: accent })); beacon.position.set(0, busH * 0.5 + 0.003, busD * 0.5); root.add(beacon);
+      return root;
+    }
+
+    function createSpaceStationModel() {
+      const root = new THREE.Group();
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xebedf2, metalness: 0.72, roughness: 0.24 });
+      const trussMat = new THREE.MeshStandardMaterial({ color: 0x8e97a6, metalness: 0.88, roughness: 0.32 });
+      const nodeMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, metalness: 0.75, roughness: 0.36 });
+      const goldArrayMat = new THREE.MeshStandardMaterial({ map: solarGoldTex, metalness: 0.65, roughness: 0.2, emissive: 0x452706, emissiveIntensity: 0.42 });
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.28), trussMat));
+      const mainHab = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.125, 16), hullMat); mainHab.rotation.z = Math.PI / 2; root.add(mainHab);
+      const crossLab = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.085, 14), hullMat); crossLab.rotation.x = Math.PI / 2; crossLab.position.set(0.022, 0, 0); root.add(crossLab);
+      [-0.115, -0.082, 0.082, 0.115].forEach(zPos => {
+        [-1, 1].forEach(xSide => { const wing = new THREE.Mesh(new THREE.BoxGeometry(0.084, 0.0028, 0.02), goldArrayMat); wing.position.set(xSide * 0.056, 0, zPos); root.add(wing); });
+      });
+      const capsule = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.024, 12), hullMat); capsule.rotation.z = -Math.PI / 2; capsule.position.set(0.072, 0, 0); root.add(capsule);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 10), new THREE.MeshBasicMaterial({ color: 0x22E5A8 })); beacon.position.set(0.085, 0, 0); root.add(beacon);
+      return root;
+    }
+
+    function createGroundStationModel(st) {
+      const group = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.008, 6), new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.4, roughness: 0.7 })); base.position.y = 0.004; group.add(base);
+      const dishPivot = new THREE.Group(); dishPivot.position.y = 0.014;
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), new THREE.MeshStandardMaterial({ color: 0xfafafa, metalness: 0.35, roughness: 0.3, side: THREE.DoubleSide }));
+      dish.rotation.x = Math.PI * 0.72; dishPivot.add(dish); group.add(dishPivot);
+      const ringRadius = 0.048 + (15 - Math.min(14, st.mask)) * 0.005;
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x22E5A8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(ringRadius, ringRadius + 0.006, 36), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.003; group.add(ring);
+      const statusMat = new THREE.MeshBasicMaterial({ color: 0x22E5A8 });
+      const statusDot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 10), statusMat); statusDot.position.y = 0.038; group.add(statusDot);
+      const pos = latLonToVec3(st.lat, st.lon, 1.002); group.position.copy(pos);
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
+      return { group, dish: dishPivot, ringMat, statusMat };
+    }
+
+    function syncStationVisuals() {
+      state.stations.forEach(st => {
+        const entry = stationMeshes[st.id]; if (!entry) return;
+        const hex = st.outage ? 0xFF4769 : st.storm ? 0xFBBF24 : 0x22E5A8;
+        entry.ringMat.color.setHex(hex); entry.statusMat.color.setHex(hex);
+        if (entry.labelEl) {
+          const statusTxt = st.outage ? 'OUTAGE' : st.storm ? 'STORM' : 'ONLINE';
+          const dotColor = st.outage ? '#FF4769' : st.storm ? '#FBBF24' : '#22E5A8';
+          entry.labelEl.innerHTML = `<span style="width:6px;height:6px;border-radius:999px;background:${dotColor};box-shadow:0 0 8px ${dotColor};"></span><span>${st.name.toUpperCase()}</span><span style="opacity:0.55;">${statusTxt}</span>`;
+        }
+      });
+    }
+
     function rebuild3DEntities() {
       if (!globeGroup) return;
-      satMeshes.forEach(m => globeGroup.remove(m.mesh)); satMeshes = [];
+      Object.values(stationMeshes).forEach(m => { globeGroup.remove(m.group); if (m.labelEl) m.labelEl.remove(); }); stationMeshes = {};
+      Object.values(satObjects).forEach(o => { globeGroup.remove(o.group); globeGroup.remove(o.orbitMesh); }); satObjects = {};
+      const labelLayer = document.getElementById('station-labels-layer');
+      state.stations.forEach(st => {
+        const built = createGroundStationModel(st); globeGroup.add(built.group);
+        const labelEl = document.createElement('div'); labelEl.className = 'st-label-pin';
+        labelEl.addEventListener('click', () => { const stSel = document.getElementById('f-station'); if (stSel) { stSel.value = st.id; syncCustomSelectUI(); updatePrecheck(); } focusOnLatLon(st.lat, st.lon); });
+        if (labelLayer) labelLayer.appendChild(labelEl);
+        stationMeshes[st.id] = { ...built, labelEl, st };
+      });
+      syncStationVisuals();
       state.satellites.forEach(sat => {
-        const mesh = createCubeSat12U(sat.color || '#7C6BFF');
-        globeGroup.add(mesh);
-        satMeshes.push({ mesh, sat, angle: sat.phase || 0 });
+        const incRad = sat.inc * Math.PI / 180, pts = [];
+        for (let i = 0; i <= 128; i++) { const a = (i / 128) * Math.PI * 2; pts.push(new THREE.Vector3(sat.alt * Math.cos(a), sat.alt * Math.sin(a) * Math.sin(incRad), sat.alt * Math.sin(a) * Math.cos(incRad))); }
+        const orbitMesh = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(sat.color || '#7C6BFF'), transparent: true, opacity: 0.26 }));
+        globeGroup.add(orbitMesh);
+        const model = sat.type === 'station' ? createSpaceStationModel() : createSatelliteModel(sat.color); globeGroup.add(model);
+        satObjects[sat.id] = { group: model, orbitMesh, sat, angle: sat.phase || 0 };
       });
     }
+
+    function updateCraftCamUI() {
+      const dot = document.getElementById('craft-cam-dot'), lbl = document.getElementById('craft-cam-label');
+      if (!dot || !lbl) return;
+      if (camState.craftCamIdx < 0) { dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-500'; lbl.textContent = 'CRAFT CAM'; }
+      else { const sat = state.satellites[camState.craftCamIdx]; dot.className = 'w-1.5 h-1.5 rounded-full bg-nexus shadow-[0_0_8px_#7C6BFF]'; lbl.textContent = `CAM: ${sat ? sat.name.toUpperCase() : 'CRAFT'}`; }
+    }
+
     function initEarth() {
-      const wrap = document.getElementById('earth-canvas-wrap');
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(innerWidth, innerHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      wrap.appendChild(renderer.domElement);
-      scene.add(new THREE.AmbientLight(0x3a4a68, 0.55));
-      sunLight = new THREE.DirectionalLight(0xfff8ee, 1.5); sunLight.position.set(6, 2.5, 5); scene.add(sunLight);
-      const starGeo = new THREE.BufferGeometry(), pos = new Float32Array(3000 * 3);
-      for (let i = 0; i < 3000 * 3; i++) pos[i] = (Math.random() - 0.5) * 90;
-      starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeef4ff, size: 0.22 }));
-      scene.add(starField);
-      globeGroup = new THREE.Group(); globeGroup.position.set(0, -1.24, 0); scene.add(globeGroup);
+      const container = document.getElementById('earth-canvas-wrap'); if (!container || typeof THREE === 'undefined') return;
+      scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+      container.innerHTML = ''; container.appendChild(renderer.domElement);
+
+      scene.environment = createSpaceEnvMap(); mliTex = createMLIFoilTexture(); solarBlueTex = createSolarPanelTexture('#0b2452'); solarGoldTex = createSolarPanelTexture('#8a520f');
+      scene.add(new THREE.AmbientLight(0x3a4a68, 0.52));
+      sunLight = new THREE.DirectionalLight(0xfff8ee, 1.48); sunLight.position.set(6, 2.5, 5); scene.add(sunLight);
+      const rimLight = new THREE.DirectionalLight(0x3878c8, 0.45); rimLight.position.set(-5, -2, -5); scene.add(rimLight);
+
+      const starTex = createStarSpriteTexture();
+      starFieldFar = createRealStarfield(2800, 26, 68, 0.24, 0.92, starTex); starFieldNear = createRealStarfield(800, 12, 28, 0.34, 0.85, starTex);
+      scene.add(starFieldFar); scene.add(starFieldNear);
+
+      globeGroup = new THREE.Group(); globeGroup.position.set(0, 0.16, 0); scene.add(globeGroup);
       const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
-      const base = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/';
-      globeGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), new THREE.MeshPhongMaterial({ map: loader.load(base + 'earth_atmos_2048.jpg'), specular: 0x283a52, shininess: 11 })));
-      cloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(1.012, 48, 48), new THREE.MeshPhongMaterial({ map: loader.load(base + 'earth_clouds_1024.png'), transparent: true, opacity: 0.4, depthWrite: false }));
-      globeGroup.add(cloudsMesh);
-      rebuild3DEntities();
+      const texBase = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/';
+      const earthMat = new THREE.MeshPhongMaterial({ map: createFallbackEarthTexture(), specular: new THREE.Color(0x283a52), shininess: 11 });
+      loader.load(`${texBase}earth_atmos_2048.jpg`, t => { earthMat.map = t; earthMat.needsUpdate = true; });
+      loader.load(`${texBase}earth_normal_2048.jpg`, t => { earthMat.normalMap = t; earthMat.normalScale = new THREE.Vector2(0.75, 0.75); earthMat.needsUpdate = true; });
+      loader.load(`${texBase}earth_specular_2048.jpg`, t => { earthMat.specularMap = t; earthMat.needsUpdate = true; });
+      earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), earthMat); globeGroup.add(earthMesh);
+
+      const cloudMat = new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.42, shininess: 0, depthWrite: false });
+      loader.load(`${texBase}earth_clouds_1024.png`, t => { cloudMat.map = t; cloudMat.needsUpdate = true; });
+      cloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(1.012, 48, 48), cloudMat); globeGroup.add(cloudsMesh);
+
+      const atmoMat = new THREE.ShaderMaterial({
+        vertexShader: `varying vec3 vNormal; void main() { vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `varying vec3 vNormal; void main() { float i = pow(0.66 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2); gl_FragColor = vec4(0.24, 0.58, 1.0, 1.0) * i * 0.85; }`,
+        blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true, depthWrite: false
+      });
+      globeGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.13, 48, 48), atmoMat));
+
+      activeBeamLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x7C6BFF, transparent: true, opacity: 0.92 }));
+      activeBeamLine.visible = false; globeGroup.add(activeBeamLine);
+
+      beamPulseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), new THREE.MeshBasicMaterial({ color: 0x22E5A8 }));
+      beamPulseMesh.visible = false; globeGroup.add(beamPulseMesh);
+
+      pulseWaveMesh = new THREE.Mesh(new THREE.RingGeometry(1.02, 1.09, 64), new THREE.MeshBasicMaterial({ color: 0x22E5A8, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      pulseWaveMesh.rotation.x = Math.PI / 2; globeGroup.add(pulseWaveMesh);
+
       const dom = renderer.domElement;
-      dom.addEventListener('pointerdown', e => { camState.dragging = true; camState.lastX = e.clientX; camState.lastY = e.clientY; });
-      window.addEventListener('pointermove', e => { if (!camState.dragging) return; camState.targetTheta -= (e.clientX - camState.lastX) * 0.0055; camState.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.targetPhi - (e.clientY - camState.lastY) * 0.0055)); camState.lastX = e.clientX; camState.lastY = e.clientY; });
-      window.addEventListener('pointerup', () => camState.dragging = false);
-      window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-      const tick = () => {
-        requestAnimationFrame(tick);
-        if (cloudsMesh) cloudsMesh.rotation.y += 0.0004;
-        if (starField) starField.rotation.y += 0.00015;
-        camState.targetTheta += 0.0012;
-        globeGroup.position.y += (camState.targetGlobeY - globeGroup.position.y) * 0.06;
-        camState.theta += (camState.targetTheta - camState.theta) * 0.08;
-        camState.phi += (camState.targetPhi - camState.phi) * 0.08;
-        camState.radius += (camState.targetRadius - camState.radius) * 0.08;
-        satMeshes.forEach(o => {
-          o.angle += 0.005 * o.sat.speed;
-          const inc = o.sat.inc * Math.PI / 180;
-          o.mesh.position.set(o.sat.alt * Math.cos(o.angle), o.sat.alt * Math.sin(o.angle) * Math.sin(inc), o.sat.alt * Math.sin(o.angle) * Math.cos(inc));
-          o.mesh.lookAt(0, 0, 0);
-        });
+      dom.addEventListener('pointerdown', e => { camState.dragging = true; camState.autoRotate = false; camState.lastX = e.clientX; camState.lastY = e.clientY; });
+      window.addEventListener('pointermove', e => {
+        if (!camState.dragging) return;
+        camState.targetTheta -= (e.clientX - camState.lastX) * 0.0055;
+        camState.targetPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camState.targetPhi - (e.clientY - camState.lastY) * 0.0055));
+        camState.lastX = e.clientX; camState.lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { camState.dragging = false; });
+      dom.addEventListener('wheel', e => { e.preventDefault(); camState.targetRadius = Math.max(1.85, Math.min(5.5, camState.targetRadius + e.deltaY * 0.002)); }, { passive: false });
+      window.addEventListener('resize', () => { if (!camera || !renderer) return; camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+      rebuild3DEntities(); animate3D();
+    }
+
+    const clock = new THREE.Clock(), tmpVec = new THREE.Vector3();
+    function animate3D() {
+      requestAnimationFrame(animate3D); if (!renderer || !scene || !camera) return;
+      const dt = Math.min(0.05, clock.getDelta()), elapsed = clock.getElapsedTime(), inIntro = document.body.classList.contains('intro-active');
+      const starBoost = inIntro ? (1 + (1 - introProgress) * 3.8) : 1;
+      if (starFieldFar) { starFieldFar.rotation.y += dt * 0.004 * starBoost; starFieldFar.rotation.x += dt * 0.0012 * starBoost; }
+      if (starFieldNear) { starFieldNear.rotation.y += dt * 0.009 * starBoost; starFieldNear.rotation.z += dt * 0.0025 * starBoost; }
+      if (cloudsMesh) cloudsMesh.rotation.y += dt * 0.012;
+      if (camState.autoRotate && camState.craftCamIdx < 0) camState.targetTheta += dt * (inIntro ? 0.09 : camState.currentMode === 'scenario' ? 0.032 : camState.currentMode === 'stations' ? 0.085 : 0.06);
+      if (globeGroup) globeGroup.position.y += (camState.targetGlobeY - globeGroup.position.y) * 0.065;
+
+      const targetOrbitOpacity = camState.currentMode === 'scenario' ? 0.48 : camState.currentMode === 'stations' ? 0.18 : 0.26;
+      Object.values(satObjects).forEach(o => {
+        o.angle += dt * o.sat.speed; const incRad = o.sat.inc * Math.PI / 180;
+        o.group.position.set(o.sat.alt * Math.cos(o.angle), o.sat.alt * Math.sin(o.angle) * Math.sin(incRad), o.sat.alt * Math.sin(o.angle) * Math.cos(incRad));
+        o.group.lookAt(0, 0, 0);
+        if (o.orbitMesh?.material) o.orbitMesh.material.opacity += (targetOrbitOpacity - o.orbitMesh.material.opacity) * 0.08;
+      });
+
+      const isStationsMode = camState.currentMode === 'stations', isScenarioMode = camState.currentMode === 'scenario', activeStId = document.getElementById('f-station')?.value;
+      Object.values(stationMeshes).forEach(m => {
+        if (!m.st.outage) m.dish.rotation.y = Math.sin(elapsed * 0.7 + m.st.lon) * 0.8;
+        const ringPulse = isStationsMode ? (1.18 + Math.sin(elapsed * 3.8 + m.st.lat) * 0.14) : (m.st.id === activeStId) ? (1.08 + Math.sin(elapsed * 4.5) * 0.12) : 1.0;
+        if (m.group.children[2]) m.group.children[2].scale.setScalar(ringPulse);
+        if (m.labelEl) {
+          m.group.getWorldPosition(tmpVec);
+          const visible = tmpVec.clone().sub(globeGroup.position).normalize().dot(camera.position.clone().normalize()) > 0.18 && camState.craftCamIdx < 0 && !isScenarioMode && !inIntro && !document.body.classList.contains('hud-hidden');
+          if (!visible) { m.labelEl.style.opacity = '0'; m.labelEl.style.pointerEvents = 'none'; }
+          else { tmpVec.project(camera); m.labelEl.style.left = `${(tmpVec.x * 0.5 + 0.5) * window.innerWidth}px`; m.labelEl.style.top = `${(-tmpVec.y * 0.5 + 0.5) * window.innerHeight}px`; m.labelEl.style.opacity = '1'; m.labelEl.style.pointerEvents = 'auto'; }
+        }
+      });
+
+      const selBooking = !inIntro && state.bookings.find(b => b.id === state.selectedBookingId && b.status !== 'REJECTED');
+      if (selBooking && satObjects[selBooking.satId] && stationMeshes[selBooking.stationId]) {
+        const satPos = satObjects[selBooking.satId].group.position, stPos = stationMeshes[selBooking.stationId].group.position;
+        const curve = new THREE.QuadraticBezierCurve3(satPos, satPos.clone().add(stPos).multiplyScalar(0.55), stPos);
+        const beamHex = selBooking.status === 'REROUTED' ? 0x7C6BFF : 0x22E5A8;
+        activeBeamLine.geometry.setFromPoints(curve.getPoints(28)); activeBeamLine.material.color.setHex(beamHex); activeBeamLine.visible = true;
+        if (beamPulseMesh) { beamPulseMesh.position.copy(curve.getPoint((elapsed * 0.85) % 1)); beamPulseMesh.material.color.setHex(beamHex); beamPulseMesh.scale.setScalar(0.85 + Math.sin(elapsed * 12) * 0.25); beamPulseMesh.visible = true; }
+      } else { if (activeBeamLine) activeBeamLine.visible = false; if (beamPulseMesh) beamPulseMesh.visible = false; }
+
+      const lerpRate = inIntro ? 0.055 : 0.09;
+      camState.theta += (camState.targetTheta - camState.theta) * lerpRate; camState.phi += (camState.targetPhi - camState.phi) * lerpRate; camState.radius += (camState.targetRadius - camState.radius) * lerpRate;
+
+      if (camState.craftCamIdx >= 0 && state.satellites[camState.craftCamIdx]) {
+        const targetSat = satObjects[state.satellites[camState.craftCamIdx].id];
+        if (targetSat) {
+          const wp = new THREE.Vector3(); targetSat.group.getWorldPosition(wp);
+          const d = targetSat.sat.type === 'station' ? 0.56 : 0.44;
+          camera.position.lerp(wp.clone().add(new THREE.Vector3(d * Math.sin(camState.phi) * Math.sin(camState.theta), d * Math.cos(camState.phi), d * Math.sin(camState.phi) * Math.cos(camState.theta))), 0.12);
+          camera.lookAt(wp);
+        }
+      } else {
         camera.position.set(camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta), camState.radius * Math.cos(camState.phi) + 0.12, camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta));
         camera.lookAt(globeGroup.position);
-        renderer.render(scene, camera);
-      };
-      tick();
+      }
+
+      if (pulseWaveMesh && pulseWaveProgress > 0) {
+        pulseWaveProgress += dt * 1.15;
+        if (pulseWaveProgress >= 1) { pulseWaveProgress = 0; pulseWaveMesh.material.opacity = 0; }
+        else { const s = 1 + (1 - Math.pow(1 - pulseWaveProgress, 3)) * 1.45; pulseWaveMesh.scale.set(s, s, s); pulseWaveMesh.rotation.z = elapsed * 2.2; pulseWaveMesh.material.opacity = (1 - pulseWaveProgress) * 0.85; }
+      }
+      renderer.render(scene, camera);
     }
+
     function initUI() {
-      setInterval(() => { document.getElementById('utc-clock').textContent = new Date().toISOString().substring(11, 19) + ' UTC'; }, 1000);
-      document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => {
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById('tab-' + b.dataset.tab).classList.remove('hidden');
-        document.querySelectorAll('.tab-btn').forEach(x => x.className = x === b ? 'tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase bg-ivory text-obsidian cursor-pointer' : 'tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium uppercase text-zinc-400 hover:text-ivory cursor-pointer');
+      const clockEl = document.getElementById('utc-clock');
+      const updateClock = () => { if (clockEl) clockEl.textContent = new Date().toISOString().substring(11, 19) + ' UTC'; };
+      updateClock(); setInterval(updateClock, 1000);
+
+      document.getElementById('btn-meridia-logo')?.addEventListener('click', () => {
+        const svg = document.querySelector('#btn-meridia-logo svg');
+        if (svg) { svg.classList.remove('logo-pulse-spin'); void svg.offsetWidth; svg.classList.add('logo-pulse-spin'); }
+        pulseWaveProgress = 0.01; camState.craftCamIdx = -1; updateCraftCamUI();
+        camState.targetRadius = 3.30; camState.targetPhi = 1.14; camState.targetGlobeY = 0.16; camState.targetTheta += 1.35; camState.autoRotate = true;
+        playOrbitalPulseSound();
+        const onlineCount = state.stations.filter(s => !s.outage).length;
+        showModeBanner('MERIDIA // ORBITAL PULSE', `TELEMETRY SYNC · ${onlineCount}/${state.stations.length} NODES ONLINE`, '#22E5A8');
       });
-      document.querySelectorAll('.dock-tab-btn').forEach(b => b.onclick = () => {
-        const isBook = b.dataset.dock === 'book';
-        document.getElementById('booking-form').classList.toggle('hidden', !isBook);
-        document.getElementById('dock-passes-panel').classList.toggle('hidden', isBook);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('panel-reveal'); });
+        const activePanel = document.getElementById(`tab-${target}`);
+        if (activePanel) { activePanel.classList.remove('hidden'); void activePanel.offsetWidth; activePanel.classList.add('panel-reveal'); }
+        document.querySelectorAll('.tab-btn').forEach(b => b.className = b.dataset.tab === target ? 'tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-bold tracking-[0.14em] uppercase bg-ivory text-obsidian transition cursor-pointer' : 'tab-btn px-4 py-1.5 rounded-full font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory transition cursor-pointer');
+        applyModeChoreography(target);
+      }));
+
+      document.getElementById('btn-craft-cam')?.addEventListener('click', () => { camState.craftCamIdx++; if (camState.craftCamIdx >= state.satellites.length) camState.craftCamIdx = -1; updateCraftCamUI(); });
+      document.getElementById('btn-hide-hud')?.addEventListener('click', e => { e.currentTarget.textContent = document.body.classList.toggle('hud-hidden') ? 'SHOW HUD' : 'HIDE HUD'; });
+
+      document.querySelectorAll('.dock-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        const mode = btn.dataset.dock, body = document.getElementById('dock-body'), formEl = document.getElementById('booking-form'), passesEl = document.getElementById('dock-passes-panel'), hairline = document.getElementById('dock-hairline');
+        body.classList.remove('hidden'); document.getElementById('btn-toggle-dock').textContent = '−';
+        if (mode === 'book') {
+          passesEl.classList.add('hidden'); passesEl.classList.remove('dock-slide-right'); formEl.classList.remove('hidden', 'dock-slide-left'); void formEl.offsetWidth; formEl.classList.add('dock-slide-left');
+          if (hairline) hairline.className = 'absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-nexus/80 to-transparent pointer-events-none transition-all duration-500';
+          camState.targetRadius = 3.30;
+        } else {
+          formEl.classList.add('hidden'); formEl.classList.remove('dock-slide-left'); passesEl.classList.remove('hidden', 'dock-slide-right'); void passesEl.offsetWidth; passesEl.classList.add('dock-slide-right');
+          if (hairline) hairline.className = 'absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-emeraldOk/80 to-transparent pointer-events-none transition-all duration-500';
+          camState.targetRadius = 3.12; renderKineticDeck();
+        }
+        document.querySelectorAll('.dock-tab-btn').forEach(b => b.className = b.dataset.dock === mode ? 'dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-bold tracking-[0.14em] uppercase bg-nexus text-ivory shadow-[0_0_14px_rgba(124,107,255,0.48)] transition cursor-pointer flex items-center gap-1.5' : 'dock-tab-btn px-3.5 py-1 rounded-full font-mono text-[9.5px] font-medium tracking-[0.14em] uppercase text-zinc-400 hover:text-ivory transition cursor-pointer flex items-center gap-1.5');
+        playDockClick(mode);
+      }));
+
+      document.getElementById('btn-toggle-dock')?.addEventListener('click', e => { e.currentTarget.textContent = document.getElementById('dock-body').classList.toggle('hidden') ? '+' : '−'; });
+
+      document.querySelectorAll('.band-pill').forEach(btn => btn.addEventListener('click', () => {
+        const val = btn.dataset.band; document.getElementById('f-band').value = val; document.getElementById('band-spec-hint').textContent = BAND_META[val].spec;
+        document.querySelectorAll('.band-pill').forEach(b => {
+          const act = b.dataset.band === val;
+          b.className = act ? 'band-pill band-pill-active py-1.5 rounded-lg font-mono text-[9.5px] font-bold transition cursor-pointer flex items-center justify-center gap-1' : 'band-pill py-1.5 rounded-lg font-mono text-[9.5px] font-medium text-zinc-400 hover:text-ivory transition cursor-pointer flex items-center justify-center gap-1';
+          const bar = b.querySelector('span'); if (bar) bar.className = act ? 'w-1 h-2.5 rounded-full bg-emeraldOk shadow-[0_0_6px_#22E5A8]' : 'w-1 h-2 rounded-full bg-current opacity-55';
+        });
+        playDockClick('book'); updatePrecheck();
+      }));
+
+      document.querySelectorAll('.dur-pill').forEach(btn => btn.addEventListener('click', () => {
+        const val = btn.dataset.dur; document.getElementById('f-dur').value = val;
+        document.querySelectorAll('.dur-pill').forEach(b => b.className = b.dataset.dur === val ? 'dur-pill dur-pill-active px-2.5 py-1 rounded-lg font-mono text-[9px] border font-bold transition cursor-pointer' : 'dur-pill px-2.5 py-1 rounded-lg font-mono text-[9px] border border-white/10 bg-white/[0.02] text-zinc-400 hover:text-ivory hover:border-white/25 transition cursor-pointer');
+        playDockClick('book'); updatePrecheck();
+      }));
+
+      document.querySelectorAll('.prio-pill').forEach(btn => btn.addEventListener('click', () => {
+        const val = btn.dataset.prio; document.getElementById('f-prio').value = val;
+        document.querySelectorAll('.prio-pill').forEach(b => {
+          if (b.dataset.prio !== val) b.className = 'prio-pill py-1 rounded-lg font-mono text-[8.5px] font-medium text-zinc-400 hover:text-ivory transition cursor-pointer';
+          else if (val === 'Emergency') b.className = 'prio-pill py-1 rounded-lg font-mono text-[8.5px] font-bold bg-alertRed text-white shadow-[0_0_14px_rgba(255,71,105,0.55)] transition cursor-pointer';
+          else if (val === 'High') b.className = 'prio-pill py-1 rounded-lg font-mono text-[8.5px] font-bold bg-warnAmber/20 text-warnAmber border border-warnAmber/55 shadow-[0_0_12px_rgba(251,191,36,0.25)] transition cursor-pointer';
+          else b.className = 'prio-pill py-1 rounded-lg font-mono text-[8.5px] font-bold bg-ivory text-obsidian shadow-sm transition cursor-pointer';
+        });
+        playDockClick('passes'); updatePrecheck();
+      }));
+
+      const slider = document.getElementById('f-start-slider'), timeInput = document.getElementById('f-start');
+      const setStartMinutes = mins => { const c = Math.max(0, Math.min(690, Math.round(mins / 5) * 5)); slider.value = c; timeInput.value = minToHHMM(c); updatePrecheck(); };
+      slider?.addEventListener('input', () => { timeInput.value = minToHHMM(Number(slider.value)); updatePrecheck(); });
+      timeInput?.addEventListener('change', () => setStartMinutes(hhmmToMin(timeInput.value)));
+      document.getElementById('btn-time-prev')?.addEventListener('click', () => { playDockClick('book'); setStartMinutes(Number(slider.value) - 15); });
+      document.getElementById('btn-time-next')?.addEventListener('click', () => { playDockClick('passes'); setStartMinutes(Number(slider.value) + 15); });
+
+      document.getElementById('btn-auto-best')?.addEventListener('click', () => {
+        const satId = document.getElementById('f-sat').value, band = document.getElementById('f-band').value, priority = document.getElementById('f-prio').value, dur = Number(document.getElementById('f-dur').value);
+        let best = null;
+        for (const st of state.stations) {
+          if (st.outage) continue;
+          for (let t = 30; t <= 660; t += 15) {
+            const res = evaluateRequest({ satId, stationId: st.id, band, priority, start: t, dur });
+            if (res.ok && !res.preempt) { const score = res.elev - (st.storm ? 25 : 0); if (!best || score > best.score) best = { st, t, elev: res.elev, score }; }
+          }
+        }
+        if (best) {
+          document.getElementById('f-station').value = best.st.id; syncCustomSelectUI(); timeInput.value = minToHHMM(best.t); slider.value = best.t;
+          focusOnLatLon(best.st.lat, best.st.lon); updatePrecheck();
+          setInspector('AUTO-BEST', `Optimal slot found: ${best.st.name} at ${minToHHMM(best.t)} UTC (${best.elev}° peak elev).`, 'ok');
+        } else setInspector('NO SLOT', `No clear conflict-free ${band} slot available in this 12h window.`, 'err');
       });
-      document.querySelectorAll('.band-pill').forEach(b => b.onclick = () => { document.getElementById('f-band').value = b.dataset.band; document.querySelectorAll('.band-pill').forEach(x => x.classList.toggle('band-pill-active', x === b)); updatePrecheck(); });
-      document.querySelectorAll('.dur-pill').forEach(b => b.onclick = () => { document.getElementById('f-dur').value = b.dataset.dur; document.querySelectorAll('.dur-pill').forEach(x => x.classList.toggle('dur-pill-active', x === b)); updatePrecheck(); });
-      document.querySelectorAll('.prio-pill').forEach(b => b.onclick = () => { document.getElementById('f-prio').value = b.dataset.prio; updatePrecheck(); });
-      const sl = document.getElementById('f-start-slider'), ti = document.getElementById('f-start');
-      sl.oninput = () => { ti.value = minToHHMM(Number(sl.value)); updatePrecheck(); };
-      ti.onchange = () => { sl.value = hhmmToMin(ti.value); updatePrecheck(); };
-      document.getElementById('booking-form').onsubmit = e => {
+
+      document.getElementById('booking-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const req = { satId: document.getElementById('f-sat').value, stationId: document.getElementById('f-station').value, band: document.getElementById('f-band').value, priority: document.getElementById('f-prio').value, start: hhmmToMin(document.getElementById('f-start').value), dur: Number(document.getElementById('f-dur').value) };
-        const res = evaluateRequest(req);
-        state.bookings.unshift({ id: `BK-${state.nextId++}`, ...req, status: res.ok ? 'CONFIRMED' : 'REJECTED', reason: res.reason });
-        addLog(res.ok ? 'BOOK' : 'REJECT', req.satId, res.reason);
+        const st = state.stations.find(s => s.id === req.stationId), res = evaluateRequest(req), price = computePrice(st, req.band, req.priority, req.dur), newId = `BK-${state.nextId++}`;
+        if (!res.ok) {
+          state.bookings.unshift({ id: newId, ...req, status: 'REJECTED', price: 0, elev: res.elev, reason: res.reason });
+          addLog('REJECT', `${newId} REJECTED (${req.satId})`, res.reason); setInspector('REJECTED', res.reason, 'err');
+        } else {
+          if (res.preempt && res.displaced) {
+            res.displaced.forEach(d => {
+              const alt = findAlternativeSlot(d);
+              if (alt) { d.stationId = alt.station.id; d.start = alt.start; d.elev = alt.elev; d.status = 'REROUTED'; d.reason = `Preempted by ${newId} (EMERGENCY) → Rerouted to ${alt.station.name} at ${minToHHMM(alt.start)} UTC.`; addLog('REROUTE', `${d.id} PREEMPTED & REROUTED`, d.reason); }
+              else { d.status = 'REJECTED'; d.reason = `Preempted by ${newId} (EMERGENCY); no alternate slot available.`; addLog('REJECT', `${d.id} PREEMPTED & DROPPED`, d.reason); }
+            });
+          }
+          state.bookings.unshift({ id: newId, ...req, status: 'CONFIRMED', price: price.total, elev: res.elev, reason: res.reason });
+          state.selectedBookingId = newId;
+          addLog('BOOK', `${newId} CONFIRMED ON ${st.name}`, `${req.satId} (${req.band}, ${req.priority}) locked ${minToHHMM(req.start)}–${minToHHMM(req.start + req.dur)} UTC · $${price.total}.`);
+          setInspector(res.preempt ? 'PREEMPTED' : 'CONFIRMED', `${newId} locked on ${st.name} (${res.elev}° elev · $${price.total}).`, 'ok');
+          if (st) focusOnLatLon(st.lat, st.lon);
+        }
         renderAllUI();
-      };
-      document.querySelectorAll('.preset-btn').forEach(b => b.onclick = () => loadScenarioData(PRESETS[b.dataset.preset], b.dataset.preset.toUpperCase()));
-      document.getElementById('btn-hide-hud').onclick = () => document.body.classList.toggle('hud-hidden');
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => { if (PRESETS[btn.dataset.preset]) loadScenarioData(PRESETS[btn.dataset.preset], btn.dataset.preset.toUpperCase()); }));
+      document.getElementById('json-file-input')?.addEventListener('change', e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const r = new FileReader(); r.onload = ev => { const ta = document.getElementById('json-textarea'); if (ta) ta.value = ev.target.result; }; r.readAsText(file);
+      });
+      document.getElementById('btn-load-json')?.addEventListener('click', () => {
+        const raw = document.getElementById('json-textarea')?.value?.trim();
+        if (!raw) { setInspector('EMPTY JSON', 'Paste or upload a valid scenario JSON first.', 'warn'); return; }
+        try { loadScenarioData(JSON.parse(raw), 'Custom JSON'); } catch (err) { setInspector('PARSE ERROR', `Invalid JSON: ${err.message}`, 'err'); }
+      });
+      document.getElementById('btn-export-json')?.addEventListener('click', () => {
+        const ta = document.getElementById('json-textarea');
+        if (ta) { ta.value = JSON.stringify({ stations: state.stations, satellites: state.satellites, bookings: state.bookings }, null, 2); ta.select(); try { document.execCommand('copy'); } catch (_) {} }
+        setInspector('EXPORTED', 'Current schedule exported to JSON box and copied to clipboard.', 'ok');
+      });
+      document.querySelectorAll('.log-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.logFilter = btn.dataset.logfilter;
+        document.querySelectorAll('.log-filter-btn').forEach(b => b.className = b.dataset.logfilter === state.logFilter ? 'log-filter-btn px-2.5 py-1 rounded-full font-mono text-[8.5px] font-bold bg-ivory text-obsidian cursor-pointer' : 'log-filter-btn px-2.5 py-1 rounded-full font-mono text-[8.5px] text-zinc-400 hover:text-ivory cursor-pointer');
+        renderAuditLogs();
+      }));
     }
-    window.onload = () => {
-      initUI(); loadScenarioData(PRESETS.nominal, 'Nominal Ops'); initEarth();
-      const overlay = document.getElementById('meridia-intro');
-      const done = () => { overlay.classList.add('intro-exit'); document.body.classList.remove('intro-active'); camState.targetGlobeY = 0.16; setTimeout(() => overlay.remove(), 900); };
-      document.getElementById('btn-skip-intro').onclick = done;
-      setTimeout(done, 2400);
+
+    function runIntroSequence() {
+      const overlay = document.getElementById('meridia-intro'), altEl = document.getElementById('intro-alt-readout'), velEl = document.getElementById('intro-vel-readout'), phaseEl = document.getElementById('intro-phase-tag'), fillEl = document.getElementById('intro-progress-fill'), skipBtn = document.getElementById('btn-skip-intro');
+      if (!overlay) { document.body.classList.remove('intro-active'); introProgress = 1; camState.targetGlobeY = 0.16; camState.targetRadius = 3.30; camState.targetTheta = 1.25; camState.targetPhi = 1.14; return; }
+      let finished = false, rafId = null; const startTime = performance.now(), totalDuration = 3400; introProgress = 0;
+      if (globeGroup) globeGroup.position.y = -1.32;
+      camState.targetGlobeY = -1.24; camState.radius = 2.30; camState.targetRadius = 1.96; camState.theta = 0.42; camState.targetTheta = 0.96; camState.phi = 1.38; camState.targetPhi = 1.27;
+      if (sunLight) sunLight.position.set(-5.5, -1.2, -6.0);
+
+      const finishIntro = () => {
+        if (finished) return; finished = true; introProgress = 1; if (rafId) cancelAnimationFrame(rafId);
+        if (altEl) altEl.textContent = '420 KM LEO'; if (velEl) velEl.textContent = '7.66 KM/S'; if (phaseEl) phaseEl.textContent = 'AOS SIGNAL LOCKED'; if (fillEl) fillEl.style.width = '100%';
+        if (sunLight) sunLight.position.set(6, 2.5, 5);
+        overlay.classList.add('seam-ignite');
+        setTimeout(() => { overlay.classList.add('intro-exit'); camState.targetGlobeY = 0.16; camState.targetRadius = 3.30; camState.targetTheta = 1.25; camState.targetPhi = 1.14; playModeChime('operator'); }, 160);
+        setTimeout(() => { document.body.classList.remove('intro-active'); showModeBanner('MERIDIA // ONLINE', 'AOS LOCKED · GLOBAL RF NETWORK READY', '#22E5A8'); }, 540);
+        setTimeout(() => overlay.remove(), 1350);
+      };
+      const tickIntro = now => {
+        if (finished) return;
+        const p = Math.min(1, (now - startTime) / totalDuration); introProgress = p; const eased = 1 - Math.pow(1 - p, 3);
+        if (altEl) altEl.textContent = `${Math.round(35786 - eased * 35366).toLocaleString()} KM`;
+        if (velEl) velEl.textContent = `${(3.07 + eased * 4.59).toFixed(2)} KM/S`;
+        if (fillEl) fillEl.style.width = `${(eased * 100).toFixed(1)}%`;
+        if (sunLight) sunLight.position.set(-5.5 + eased * 11.5, -1.2 + eased * 3.7, -6.0 + eased * 11.0);
+        if (phaseEl) { if (p > 0.74) phaseEl.textContent = 'LOCKING GROUND NODES'; else if (p > 0.36) phaseEl.textContent = 'ORBITAL SUNRISE INSERTION'; }
+        if (p < 1) rafId = requestAnimationFrame(tickIntro); else finishIntro();
+      };
+      rafId = requestAnimationFrame(tickIntro);
+      skipBtn?.addEventListener('click', finishIntro);
+    }
+
+    window.onload = function () {
+      try { initUI(); } catch (e) { console.error(e); }
+      try { loadScenarioData(PRESETS.nominal, 'Nominal Ops'); } catch (e) { console.error(e); }
+      try { initEarth(); } catch (e) { console.error(e); }
+      try { runIntroSequence(); } catch (e) { console.error(e); }
     };
   </script>
 </body>
